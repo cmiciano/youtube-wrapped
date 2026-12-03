@@ -1,0 +1,10 @@
+name = "youtube-wrapped-lookup"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Where your site is hosted. Add more with commas. Use "*" only while testing.
+ALLOWED_ORIGINS = "https://YOUR-NAME.github.io"
+
+# Set your API key as a secret (never put it in this file):
+#   npx wrangler secret put YT_KEY
