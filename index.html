@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouTube Wrapped — make your own</title>
+<meta name="description" content="A detailed YouTube Wrapped from your own Google Takeout history. Runs entirely in your browser: your history never leaves your device.">
+<style>
+/* Matches the look of "My YouTube Wrapped": warm neutrals, serif headline and big numbers,
+   pill year tabs, underlined section tabs, outlined segmented controls, quiet cards. Light and dark follow the system. */
+:root{
+  color-scheme:light dark;
+  --bg:#faf9f5;--panel:#ffffff;--line:#e6e3da;--fg:#141413;--muted:#73726c;--popover:#ffffff;
+  --shadow:0 8px 24px rgba(20,20,19,.12),0 1px 3px rgba(20,20,19,.08);
+  --ok:#2e8a57;--bad:#c4473a;--accent:#338ced;
+  --serif:"Tiempos Text","Iowan Old Style","Palatino Linotype",Georgia,"Times New Roman",serif;
+  --sans:"Anthropic Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --r:10px;--fs:14px;--fs-cap:12.5px;--fs-head:17px;--gap-sm:8px;--gap-md:14px;--gap-xl:32px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#262624;--panel:#30302e;--line:#3e3e3a;--fg:#faf9f5;--muted:#a6a39a;--popover:#3a3a37;
+    --shadow:0 10px 28px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.3);--ok:#5bc48a;--bad:#ef7b6e}
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--fg)}
+body{font:var(--fs)/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.muted{color:var(--muted)}
+.small{font-size:var(--fs-cap)}
+.clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grow{flex:1}
+.rel{position:relative}
+
+/* header */
+.top{display:flex;justify-content:space-between;align-items:center;max-width:1120px;margin:0 auto;padding:18px 24px 6px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:500}
+.logo{display:inline-grid;place-items:center;width:26px;height:19px;border-radius:5px;background:#ff3b30;color:#fff;font-size:9px}
+.pill{font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:var(--r);padding:5px 12px;cursor:pointer;font-size:var(--fs-cap)}
+.ghost:hover{background:var(--panel)}
+.apptitle{font-family:var(--serif);font-weight:400;font-size:2.2rem;line-height:1.15;margin:14px 0 0}
+
+/* upload */
+.hero h1{font-family:var(--serif);font-weight:400;font-size:clamp(28px,4.6vw,44px);line-height:1.12;margin:26px 0 10px;max-width:820px;text-wrap:balance}
+.lede{font-size:15px;line-height:1.6;max-width:66ch;margin:0}
+.lede b{font-weight:600}
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;border:1.5px dashed var(--line);border-radius:16px;padding:44px 20px;margin:26px 0 8px;cursor:pointer;background:var(--panel);transition:border-color .15s}
+.drop:hover,.drop.over{border-color:var(--fg)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop:focus-within{outline:2px solid var(--fg);outline-offset:3px}
+.drop-icon{font-size:24px;color:var(--muted)}
+.drop-title{font-family:var(--serif);font-size:22px}
+.status{min-height:1.4em;margin:6px 2px 14px;color:var(--ok)}
+.status.bad{color:var(--bad)}
+.private{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.private p{margin:0}
+.howto,.about{margin:30px 0}
+.howto h2,.about h2{font-size:var(--fs-head);font-weight:500;margin:0 0 10px}
+.howto ol{padding-left:22px;margin:0;line-height:1.6}
+.howto li{margin:5px 0}
+.about ul{padding-left:20px;margin:0;color:var(--muted)}
+.about li{margin:5px 0}
+.foot{padding:40px 24px 60px}
+
+/* year pills + section tabs */
+.tabs{display:flex;flex-wrap:wrap}
+.years{gap:6px;margin-top:var(--gap-md)}
+.years button{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 14px;cursor:pointer;font-variant-numeric:tabular-nums}
+.years button:hover{color:var(--fg)}
+.years button[aria-selected=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.sections{gap:4px;border-bottom:1px solid var(--line);margin:var(--gap-md) 0 var(--gap-md)}
+.sections button{background:transparent;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:8px 12px;cursor:pointer;margin-bottom:-1px}
+.sections button:hover{color:var(--fg)}
+.sections button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--fg);font-weight:500}
+.note{color:var(--muted);font-size:var(--fs-cap);margin:0 0 var(--gap-sm)}
+
+/* layout */
+.panel{display:flex;flex-direction:column;gap:var(--gap-xl)}
+.sec{display:flex;flex-direction:column;gap:var(--gap-md)}
+.sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--gap-sm)}
+.sec h2{font-size:var(--fs-head);font-weight:500;margin:0}
+.sec h3,.card h3{font-size:var(--fs);font-weight:500;margin:0 0 var(--gap-sm)}
+.sec-head p{margin:2px 0 0;font-size:var(--fs-cap)}
+.controls{display:flex;flex-wrap:wrap;gap:var(--gap-sm)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;flex-wrap:wrap}
+.seg button{font-size:var(--fs-cap);background:transparent;color:var(--muted);border:0;padding:4px 10px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--gap-md)}
+.tile .muted{font-size:var(--fs-cap)}
+.tile .big{font-family:var(--serif);font-weight:400;font-size:2rem;line-height:1.1;font-variant-numeric:tabular-nums;margin:4px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--gap-md)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:var(--fs-cap);color:var(--muted);margin-top:var(--gap-md)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;border:3px solid currentColor;margin-right:6px;vertical-align:-1px}
+.pager{display:flex;align-items:center;justify-content:flex-end;gap:var(--gap-sm);margin-top:var(--gap-sm);font-size:var(--fs-cap);color:var(--muted);font-variant-numeric:tabular-nums}
+.pager button{background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:var(--r);padding:3px 10px;cursor:pointer}
+.pager button:disabled{color:var(--muted);opacity:.5;cursor:default}
+.pager span{min-width:10em;text-align:center}
+
+/* channel picture grid */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:18px 10px;padding-top:8px}
+.cell{position:relative;display:flex;justify-content:center;cursor:pointer;outline:none;border-radius:12px}
+.cell:focus-visible{box-shadow:0 0 0 2px var(--fg)}
+.av{display:flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:50%;border:3px solid transparent;color:#fff;font-weight:600;font-size:19px;flex:none;letter-spacing:.02em}
+@media (prefers-reduced-motion:no-preference){.cell .av{transition:transform .25s cubic-bezier(.2,.8,.2,1)}}
+.cell:hover .av,.cell:focus-visible .av{transform:scale(1.07)}
+.rk3{position:absolute;top:-4px;left:calc(50% - 44px);min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--panel);border:1px solid var(--line);font-size:11px;font-weight:500;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.hcard{position:absolute;z-index:4;width:240px;background:var(--popover);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:12px;padding:12px 14px;pointer-events:none}
+.hcard .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.hcard .nm{font-weight:500;line-height:1.3}
+.hcard .s{font-size:var(--fs-cap);color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;margin-top:8px;border:1px solid currentColor}
+.vid .av,.mover .av,.toplist .av,.rod-item .av{width:32px;height:32px;font-size:11px;border-width:2px}
+
+/* bars */
+.bars{display:flex;flex-direction:column;gap:10px}
+.bars-fixed{min-height:560px}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;min-height:48px;align-content:center}
+.brow .lbl{min-width:0;overflow-wrap:anywhere}
+.brow .val{font-size:var(--fs-cap);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.brow .track{grid-column:1/-1;background:var(--line);border-radius:5px;height:10px;overflow:hidden}
+.brow .fill{height:100%;border-radius:5px}
+.brow .sub{grid-column:1/-1;font-size:var(--fs-cap);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:no-preference){.brow .fill{transition:width .3s ease-out}}
+
+/* tables */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
+th{font-size:var(--fs-cap);color:var(--muted);font-weight:500;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle;overflow:hidden;text-overflow:ellipsis}
+.num{text-align:right;white-space:nowrap}
+td.best{font-weight:600}
+.vid{display:flex;gap:10px;align-items:center}
+.vid a{text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vid a:hover{text-decoration:underline}
+.thumb{width:88px;height:50px;object-fit:cover;border-radius:6px;background:var(--line);flex:none}
+.strip{display:inline-grid;grid-template-columns:repeat(12,9px);gap:2px;vertical-align:middle}
+.strip i{height:14px;border-radius:2px;background:var(--line)}
+.strip i.on{background:var(--accent)}
+.cmp{min-width:600px}
+.cmp td{white-space:nowrap}
+
+/* discovery */
+.rod{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:var(--gap-sm)}
+.rod-item{display:flex;gap:10px;align-items:center;padding:12px 14px}
+.chan-name{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.movers{display:flex;flex-direction:column;gap:8px;margin-top:var(--gap-sm)}
+.mover{display:flex;gap:10px;align-items:center}
+.mover b{font-variant-numeric:tabular-nums;font-weight:500}
+.mover .up{color:var(--ok)}.mover .down{color:var(--bad)}
+
+/* eras */
+.eras{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:var(--gap-sm)}
+.era{display:flex;flex-direction:column;gap:4px;padding:14px}
+.era-head{display:flex;justify-content:space-between;align-items:baseline;font-weight:500}
+.era-head b{font-weight:500}
+.era-line{font-size:var(--fs-cap);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.era-line.muted{color:var(--muted)}
+.era-line b{font-weight:500}
+.meter{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:2px 0 4px}
+.meter div{height:100%}
+
+/* timelines */
+.tl-axis,.tl-row{display:grid;grid-template-columns:3em minmax(0,34%) minmax(0,1fr);gap:8px}
+.tl-axis{font-size:var(--fs-cap);color:var(--muted);margin-bottom:4px}
+.tl-axis .months{display:grid;grid-template-columns:repeat(12,1fr)}
+.tl-row{align-items:center;min-height:44px;border-bottom:1px solid var(--line)}
+.tl-label{font-size:var(--fs)}
+.tl-label a{text-decoration:none;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-label a:hover{text-decoration:underline}
+.tl-track{position:relative;height:18px;border-left:1px solid var(--line)}
+.tl-track::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--line)}
+.tl-track i{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--accent)}
+
+/* habits */
+.heat{display:grid;grid-template-columns:2.6em repeat(24,minmax(0,1fr));gap:2px;font-size:var(--fs-cap);color:var(--muted)}
+.heat i{aspect-ratio:1;border-radius:3px;background:var(--accent);min-height:10px}
+.heat .hh{font-size:10px;white-space:nowrap;overflow:visible}
+.heat .hd{align-self:center}
+.scroll-x{overflow-x:auto}
+.cal{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:3px}
+.cal i{border-radius:2px;background:var(--accent)}
+.cal i.zero{background:var(--line)}
+.cal i.blank{background:none}
+
+/* compare */
+.line{width:100%;height:auto;display:block}
+.line .gridline{stroke:var(--line)}
+.line .axis{fill:var(--muted);font-size:11px}
+.top4{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--gap-md)}
+.toplist{list-style:none;margin:var(--gap-sm) 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.toplist li{display:grid;grid-template-columns:1.6em 32px minmax(0,1fr) auto;gap:8px;align-items:center;height:34px}
+.toplist .n{text-align:right}
+
+/* full details */
+.banner{margin-bottom:var(--gap-md);display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banner-text{flex:1 1 380px;display:flex;flex-direction:column;gap:4px}
+.primary{background:var(--fg);color:var(--bg);border:0;border-radius:var(--r);padding:9px 16px;font-weight:500;cursor:pointer}
+.primary:hover{opacity:.9}
+.bad{color:var(--bad)}
+.progress{flex:1 1 240px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.progress div{height:100%;background:var(--accent);transition:width .3s}
+img.av{object-fit:cover;background:var(--line);padding:0}
+.stack{display:flex;gap:2px;height:28px;border-radius:6px;overflow:hidden;background:var(--line)}
+.stack div{height:100%}
+.sleg{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:var(--gap-sm);font-size:var(--fs-cap);color:var(--muted);margin-top:var(--gap-sm)}
+.sleg b{display:block;font-size:var(--fs);color:var(--fg);font-weight:500;font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.langs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end}
+.lcol .col{display:flex;flex-direction:column-reverse;height:180px;border-radius:4px;overflow:hidden;background:var(--line)}
+.lcol .lab{text-align:center;font-size:var(--fs-cap);color:var(--muted);margin-top:4px}
+
+/* shareables */
+.share-panel{gap:var(--gap-sm)}
+.sharebar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--gap-sm);scroll-margin-top:8px}
+.sharenav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.arrow{font-size:20px;line-height:1;width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.share-stage{display:flex;justify-content:center;align-items:center;gap:var(--gap-md)}
+.share-canvas{display:block;border-radius:12px;width:320px;max-width:100%}
+.share-side{display:flex;flex-direction:column;align-items:center;gap:8px;width:64px}
+.saveicon{display:grid;place-items:center;width:56px;height:56px;padding:0;border-radius:50%;border:none;background:var(--line);cursor:pointer;transition:background .15s}
+.saveicon:hover{background:var(--muted);color:var(--bg)}
+.saveicon:disabled{opacity:.5;cursor:default}
+
+@media (max-width:640px){
+  .wrap{padding:0 16px}
+  .apptitle{font-size:1.7rem}
+  .tl-axis,.tl-row{grid-template-columns:2.4em 110px minmax(0,1fr)}
+  .thumb{display:none}
+  .share-stage{flex-direction:column}
+  .share-side{flex-direction:row;width:auto}
+  .sharenav .arrow{display:none}
+  .tile .big{font-size:1.6rem}
+}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">▶</span> YouTube Wrapped <span class="pill">Lite</span></div>
+  <button type="button" id="restart" class="ghost" hidden>Start over</button>
+</header>
+
+<main id="upload" class="wrap">
+  <section class="hero">
+    <h1>Your whole YouTube year, in more detail than YouTube shows you.</h1>
+    <p class="lede">Top channels and artists beyond the top 5, the videos you kept rewatching, your search eras, monthly eras, binge sessions, streaks and shareable images, for every year in your history.</p>
+  </section>
+
+  <label id="drop" class="drop" for="file">
+    <input id="file" type="file" accept=".zip,.json,.html,application/zip,application/json,text/html" multiple>
+    <span class="drop-icon" aria-hidden="true">⬆</span>
+    <span class="drop-title">Drop your Google Takeout zip here</span>
+    <span class="muted">or click to choose it. You can also add the <b>watch-history</b> and <b>search-history</b> files on their own (.json or .html).</span>
+  </label>
+  <p id="upload-status" class="status" role="status" aria-live="polite"></p>
+
+  <div class="private">
+    <span aria-hidden="true">🔒</span>
+    <p><b>Your history never leaves your device.</b> This page reads the file right here in your browser. Nothing is uploaded, stored or sent anywhere, and closing the tab forgets it.</p>
+  </div>
+
+  <section class="howto">
+    <h2>How to get your file (about 5 minutes, plus Google’s wait)</h2>
+    <ol>
+      <li>Go to <a href="https://takeout.google.com" target="_blank" rel="noopener">takeout.google.com</a> and sign in with the account you watch YouTube on.</li>
+      <li>Click <b>Deselect all</b> near the top, then scroll down and tick <b>YouTube and YouTube Music</b>.</li>
+      <li>Click <b>All YouTube data included</b>, choose <b>Deselect all</b>, tick only <b>history</b>, then <b>OK</b>.</li>
+      <li><i>Optional but recommended:</i> click <b>Multiple formats</b> and set <b>History</b> to <b>JSON</b>. HTML works too, but JSON is more reliable if your Google account isn’t in English.</li>
+      <li>Scroll to the bottom, click <b>Next step</b>, keep “Send download link via email”, and click <b>Create export</b>.</li>
+      <li>When Google emails you (usually a few minutes, sometimes hours), download the zip and drop it above. No need to unzip it.</li>
+    </ol>
+  </section>
+
+  <section class="about">
+    <h2>Good to know</h2>
+    <ul>
+      <li>This is the <b>Lite</b> version: it uses only what’s in your export. It can’t see video lengths, YouTube’s categories or channel pictures, so there are no hours watched, interests are a best guess from titles, and channels show initials.</li>
+      <li>Google only keeps history while “YouTube History” is turned on, so years before you turned it on won’t appear.</li>
+      <li>Times are shown in your computer’s time zone.</li>
+    </ul>
+  </section>
+</main>
+
+<div id="app" class="wrap" hidden>
+  <h1 class="apptitle">My YouTube Wrapped <span id="app-year"></span></h1>
+  <nav class="tabs years" id="years" role="tablist" aria-label="Year"></nav>
+  <nav class="tabs sections" id="sections" role="tablist" aria-label="Sections"></nav>
+  <div id="main"></div>
+</div>
+
+<footer class="foot wrap muted small">Made from your own Google Takeout file. Not affiliated with YouTube or Google.</footer>
+
+<script>
+// Full details: paste the address of your lookup server here (see SETUP.md), e.g. 'https://youtube-wrapped-lookup.yourname.workers.dev'.
+// Leave it empty for the Lite version only.
+window.WRAPPED_API = window.WRAPPED_API || 'https://youtube-wrapped-lookup.yourname.workers.dev';
+</script>
+<script>
+// Minimal zip reader: finds entries by name and inflates them with the browser's DecompressionStream.
+// No library, so nothing leaves the device and nothing loads from the internet.
+const ZipLite = (() => {
+  const u16 = (b, o) => b[o] | (b[o + 1] << 8);
+  const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+  async function readSlice(file, start, end) {
+    return new Uint8Array(await file.slice(start, end).arrayBuffer());
+  }
+  // Returns [{name, size, read(): Promise<string>}]
+  async function list(file) {
+    const size = file.size;
+    const tailLen = Math.min(size, 65557 + 20);
+    const tail = await readSlice(file, size - tailLen, size);
+    let eocd = -1;
+    for (let i = tail.length - 22; i >= 0; i--) {
+      if (tail[i] === 0x50 && tail[i + 1] === 0x4b && tail[i + 2] === 0x05 && tail[i + 3] === 0x06) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('not-zip');
+    let count = u16(tail, eocd + 10), cdSize = u32(tail, eocd + 12), cdOff = u32(tail, eocd + 16);
+    // Zip64: look for the zip64 end-of-central-directory locator just before the EOCD.
+    if (cdOff === 0xffffffff || count === 0xffff) {
+      const loc = eocd - 20;
+      if (loc >= 0 && u32(tail, loc) === 0x07064b50) {
+        const z64off = Number(new DataView(tail.buffer, tail.byteOffset + loc + 8, 8).getBigUint64(0, true));
+        const z = await readSlice(file, z64off, z64off + 56);
+        const dv = new DataView(z.buffer, z.byteOffset, z.length);
+        count = Number(dv.getBigUint64(32, true));
+        cdSize = Number(dv.getBigUint64(40, true));
+        cdOff = Number(dv.getBigUint64(48, true));
+      }
+    }
+    const cd = await readSlice(file, cdOff, cdOff + cdSize);
+    const out = [];
+    let p = 0;
+    const dec = new TextDecoder();
+    for (let n = 0; n < count && p + 46 <= cd.length; n++) {
+      if (u32(cd, p) !== 0x02014b50) break;
+      const method = u16(cd, p + 10);
+      let csize = u32(cd, p + 20), usize = u32(cd, p + 24);
+      const nameLen = u16(cd, p + 28), extraLen = u16(cd, p + 30), commentLen = u16(cd, p + 32);
+      let local = u32(cd, p + 42);
+      const name = dec.decode(cd.subarray(p + 46, p + 46 + nameLen));
+      // zip64 extra field
+      let e = p + 46 + nameLen;
+      const eEnd = e + extraLen;
+      while (e + 4 <= eEnd) {
+        const id = u16(cd, e), len = u16(cd, e + 2);
+        if (id === 0x0001) {
+          const dv = new DataView(cd.buffer, cd.byteOffset + e + 4, len);
+          let q = 0;
+          if (usize === 0xffffffff) { usize = Number(dv.getBigUint64(q, true)); q += 8; }
+          if (csize === 0xffffffff) { csize = Number(dv.getBigUint64(q, true)); q += 8; }
+          if (local === 0xffffffff) { local = Number(dv.getBigUint64(q, true)); q += 8; }
+        }
+        e += 4 + len;
+      }
+      p = eEnd + commentLen;
+      out.push({
+        name, size: usize,
+        async read() {
+          const head = await readSlice(file, local, local + 30);
+          const dataStart = local + 30 + u16(head, 26) + u16(head, 28);
+          const blob = file.slice(dataStart, dataStart + csize);
+          if (method === 0) return await blob.text();
+          if (method !== 8) throw new Error('unsupported-compression');
+          const stream = blob.stream().pipeThrough(new DecompressionStream('deflate-raw'));
+          return await new Response(stream).text();
+        }
+      });
+    }
+    return out;
+  }
+  return {list};
+})();
+
+// Everything here is pure data work: no page, no network.
+const Core = (() => {
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const MONTHS_LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const DAYS_LONG = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const pad = n => String(n).padStart(2, '0');
+  const dayKey = t => t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
+
+  // ---------- parsing ----------
+  const vidOf = u => { const m = /[?&]v=([\w-]{11})/.exec(u || ''); return m ? m[1] : null; };
+  const chanIdOf = u => { const m = /\/channel\/([\w-]+)/.exec(u || ''); return m ? m[1] : null; };
+  const ENT = {amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', emsp: ' ', ensp: ' ', thinsp: ' '};
+  const unescape = s => String(s).replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, c) => {
+    if (c[0] === '#') { const n = c[1] === 'x' || c[1] === 'X' ? parseInt(c.slice(2), 16) : parseInt(c.slice(1), 10); return Number.isFinite(n) ? String.fromCodePoint(n) : m; }
+    return ENT[c.toLowerCase()] ?? m;
+  });
+  const stripTags = s => unescape(String(s).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ''));
+
+  const MON = {jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, sept: 8, oct: 9, nov: 10, dec: 11};
+  // Takeout's HTML gives a wall-clock time in the account's time zone, e.g. "Dec 1, 2026, 3:51:34 PM PST" or "1 Dec 2026, 15:51:34 GMT".
+  function parseHtmlDate(s) {
+    s = s.replace(/[  ]/g, ' ').trim();
+    let m = /([A-Za-z]{3,})\.? (\d{1,2}), (\d{4}),? (\d{1,2}):(\d{2})(?::(\d{2}))? ?([AP]M)?/i.exec(s);
+    let mo, d, y, h, mi, se, ap;
+    if (m) { mo = MON[m[1].slice(0, 4).toLowerCase()] ?? MON[m[1].slice(0, 3).toLowerCase()]; d = +m[2]; y = +m[3]; h = +m[4]; mi = +m[5]; se = +(m[6] || 0); ap = m[7]; }
+    else {
+      m = /(\d{1,2}) ([A-Za-z]{3,})\.? (\d{4}),? (\d{1,2}):(\d{2})(?::(\d{2}))? ?([AP]M)?/i.exec(s);
+      if (!m) return null;
+      d = +m[1]; mo = MON[m[2].slice(0, 4).toLowerCase()] ?? MON[m[2].slice(0, 3).toLowerCase()]; y = +m[3]; h = +m[4]; mi = +m[5]; se = +(m[6] || 0); ap = m[7];
+    }
+    if (mo == null) return null;
+    if (ap) { ap = ap.toUpperCase(); if (ap === 'PM' && h < 12) h += 12; if (ap === 'AM' && h === 12) h = 0; }
+    return new Date(y, mo, d, h, mi, se);
+  }
+
+  // Splits a Takeout "My Activity" HTML file into its entries.
+  function htmlEntries(html) {
+    const parts = html.split(/<div class="outer-cell[^"]*">/).slice(1);
+    const out = [];
+    for (const p of parts) {
+      const header = /<p class="mdl-typography--title">([\s\S]*?)<\/p>/.exec(p);
+      const body = /<div class="content-cell[^"]*mdl-typography--body-1">([\s\S]*?)<\/div>/.exec(p);
+      if (!body) continue;
+      const caption = /mdl-typography--caption">([\s\S]*?)<\/div>/.exec(p);
+      const links = [...body[1].matchAll(/<a href="([^"]*)">([\s\S]*?)<\/a>/g)].map(a => ({href: unescape(a[1]), text: stripTags(a[2])}));
+      const lines = stripTags(body[1]).split('\n').map(x => x.trim()).filter(Boolean);
+      out.push({header: header ? stripTags(header[1]).trim() : '', lines, links, caption: caption ? stripTags(caption[1]) : ''});
+    }
+    return out;
+  }
+
+  function parseWatchJson(arr) {
+    const out = [];
+    for (const x of arr) {
+      if (!x || typeof x.title !== 'string' || !x.title.startsWith('Watched ')) continue;
+      if ((x.details || []).some(d => /google ads/i.test(d.name || ''))) continue;
+      const vid = vidOf(x.titleUrl);
+      if (!vid) continue;
+      const t = new Date(x.time);
+      if (isNaN(t)) continue;
+      const sub = (x.subtitles || [])[0] || {};
+      out.push({t, vid, title: x.title.slice(8), ch: sub.name || null, chId: chanIdOf(sub.url), ytm: x.header === 'YouTube Music'});
+    }
+    return out;
+  }
+  function parseWatchHtml(html) {
+    const out = [];
+    let bad = 0;
+    for (const e of htmlEntries(html)) {
+      const first = e.lines[0] || '';
+      if (!/^Watched\b/.test(first) && !(e.links[0] && vidOf(e.links[0].href) && /^Watched/.test(first.replace(/\s+/g, ' ')))) continue;
+      if (/google ads/i.test(e.caption)) continue;
+      const v = e.links.find(a => vidOf(a.href));
+      if (!v) continue;
+      const c = e.links.find(a => /youtube\.com\/(channel|@|c\/|user\/)/.test(a.href));
+      const t = parseHtmlDate(e.lines[e.lines.length - 1]);
+      if (!t) { bad++; continue; }
+      out.push({t, vid: vidOf(v.href), title: v.text, ch: c ? c.text : null, chId: c ? chanIdOf(c.href) : null, ytm: /YouTube Music/.test(e.header)});
+    }
+    if (!out.length && bad) throw new Error('date-format');
+    return out;
+  }
+  function parseSearchJson(arr) {
+    const out = [];
+    for (const x of arr) {
+      if (!x || typeof x.title !== 'string' || !x.title.startsWith('Searched for ')) continue;
+      const t = new Date(x.time);
+      if (isNaN(t)) continue;
+      out.push({t, q: x.title.slice(13)});
+    }
+    return out;
+  }
+  function parseSearchHtml(html) {
+    const out = [];
+    for (const e of htmlEntries(html)) {
+      if (!/^Searched for/.test(e.lines[0] || '')) continue;
+      const a = e.links.find(l => /search_query=/.test(l.href));
+      const t = parseHtmlDate(e.lines[e.lines.length - 1]);
+      if (!a || !t) continue;
+      out.push({t, q: a.text});
+    }
+    return out;
+  }
+  // files: [{name, text}] → {watch, search}
+  function parseFiles(files) {
+    let watch = [], search = [];
+    for (const f of files) {
+      const base = f.name.split('/').pop().toLowerCase();
+      const isWatch = /watch[-_ ]?history/.test(base), isSearch = /search[-_ ]?history/.test(base);
+      if (!isWatch && !isSearch) continue;
+      const text = f.text.trim();
+      if (base.endsWith('.json') || text[0] === '[') {
+        const arr = JSON.parse(text);
+        if (isWatch) watch = watch.concat(parseWatchJson(arr)); else search = search.concat(parseSearchJson(arr));
+      } else {
+        if (isWatch) watch = watch.concat(parseWatchHtml(text)); else search = search.concat(parseSearchHtml(text));
+      }
+    }
+    return {watch, search};
+  }
+
+  // ---------- classification ----------
+  const SONG_RE = /official\s*(music\s*)?(video|audio|mv|visualizer)|\bm\/?v\b|performance video|lyric|\bcover\b|\blive\b.*(clip|stage|session|performance)|live clip|fancam|직캠|\bconcert\b|\bvisualizer\b|special clip|\baudio\b|\bacoustic\b|band ver|inkigayo|music bank|m countdown|show champion|music core|\[mpd\]|\bost\b|\bremix\b|\(live\)|\bkaraoke\b|\bft\.|\bfeat\.|tiny desk|colors show|a colors|\bsped up\b|\bslowed\b|\binstrumental\b|\bplaylist\b|플레이리스트|\blo-?fi\b/i;
+  const isMusic = e => e.ytm || /\s-\sTopic$/.test(e.ch || '') || /VEVO$/.test(e.ch || '') || SONG_RE.test(e.title || '');
+  const cleanChan = c => String(c || '').replace(/\s*-\s*Topic$/, '').replace(/VEVO$/, '').trim();
+  const chanKey = c => cleanChan(c).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+  // Rough interests from titles and channel names only (no YouTube labels in the Lite version). First match wins.
+  const INTERESTS = [
+    ['Faith', /\b(mass|homily|sermon|church|prayer|bible|worship|gospel|rosary|catholic|christian)\b/i],
+    ['News & politics', /\b(news|politic\w*|election|breaking|government|senate|congress|president|cnn|bbc|fox news|nbc|abc news|cbs|msnbc|al jazeera|reuters)\b/i],
+    ['Gaming', /\b(gaming|gameplay|game|games|minecraft|fortnite|roblox|playthrough|walkthrough|let'?s play|speedrun|nintendo|xbox|playstation|ps5|valorant|league of legends|pokemon|pokémon|gta|zelda|elden ring|twitch|esports)\b/i],
+    ['Cooking & food', /\b(recipes?|cook\w*|kitchen|chef|baking|bake[sd]?|meal prep|foods?|eats|mukbang|restaurant|taste test|breakfast|dinner|lunch|snacks?|dessert|noodles?|ramen|pizza|burger|soup)\b/i],
+    ['Beauty & fashion', /\b(makeup|skincare|beauty|outfits?|fashion|haul|grwm|get ready with me|hairstyle|nails|thrift)\b/i],
+    ['Sports & fitness', /\b(workout|fitness|gym|yoga|pilates|highlights|nba|nfl|mlb|nhl|soccer|football|basketball|baseball|f1|formula 1|ufc|tennis|golf|running|marathon|skating|skateboard|climbing|cycling|olympics?)\b/i],
+    ['K-pop & Korean content', /\b(kpop|k-pop|idol|kdrama|k-drama|korean variety)\b|[가-힣]{2,}/i],
+    ['Anime & animation', /\b(anime|animation|animated|manga|cartoon|amv)\b/i],
+    ['Movies & TV', /\b(trailer|movie|movies|film|films|season \d|episode|ep\.? ?\d+|netflix|scene|snl|saturday night live|late show|tonight show|kimmel|fallon|colbert|hbo|disney|marvel|star wars|tv show)\b/i],
+    ['Podcasts & interviews', /\b(podcast|interview|talk show|in conversation|q&a)\b/i],
+    ['Learning & languages', /\b(learn\w*|lesson|tutorial|explained|course|lecture|study|studying|language|spanish|french|german|japanese lesson|grammar|vocabulary|history of|documentary|ted|tedx|how does|why do)\b/i],
+    ['Science & tech', /\b(science|engineer\w*|tech|technology|review|unboxing|iphone|android|samsung|apple|pc build|coding|programming|python|javascript|\bai\b|chatgpt|space|nasa|physics|chemistry|biology|experiment|robot\w*)\b/i],
+    ['Home, DIY & crafts', /\b(diy|home tour|garden\w*|cleaning|clean with me|organiz\w*|craft\w*|woodworking|renovat\w*|decor|knitting|crochet|sewing)\b/i],
+    ['Travel & vlogs', /\b(travel\w*|vlog|trip|tour|day in (my|the) life|things to do|visiting|explor\w*|hidden gems|road trip|hotel|airport)\b/i],
+    ['Comedy & entertainment', /\b(comedy|funny|sketch|prank|reacts?|reaction|stand-?up|memes?|challenge|try not to laugh|skit|parody)\b/i],
+    ['Pets & animals', /\b(dogs?|cats?|puppy|puppies|kittens?|pets?|animals?|wildlife|birds?)\b/i],
+  ];
+  const classifyText = text => { for (const [n, re] of INTERESTS) if (re.test(text)) return n; return null; };
+
+  // Interests: each video from its title (+ tags when known) and channel name, then YouTube's category,
+  // then the channel's most common interest.
+  const CAT_INT = {'Gaming': 'Gaming', 'News & Politics': 'News & politics', 'Sports': 'Sports & fitness', 'Travel & Events': 'Travel & vlogs',
+    'Pets & Animals': 'Pets & animals', 'Science & Technology': 'Science & tech', 'Education': 'Learning & languages', 'Comedy': 'Comedy & entertainment',
+    'Film & Animation': 'Movies & TV', 'Autos & Vehicles': 'Cars', 'Howto & Style': 'Home, DIY & crafts'};
+  const CATS = {'1': 'Film & Animation', '2': 'Autos & Vehicles', '10': 'Music', '15': 'Pets & Animals', '17': 'Sports', '19': 'Travel & Events', '20': 'Gaming',
+    '22': 'People & Blogs', '23': 'Comedy', '24': 'Entertainment', '25': 'News & Politics', '26': 'Howto & Style', '27': 'Education', '28': 'Science & Technology', '29': 'Nonprofits & Activism'};
+  function assignInterests(watch) {
+    const chanInt = new Map();
+    for (const e of watch) {
+      if (e.music) { e.interest = undefined; continue; }
+      e.int0 = classifyText((e.title || '') + ' ' + (e.tags ? e.tags.join(' ') : '') + ' ' + (e.ch || '')) || (e.cat && CAT_INT[CATS[e.cat]]) || null;
+      if (e.int0 && e.key) { let m = chanInt.get(e.key); if (!m) chanInt.set(e.key, m = new Map()); m.set(e.int0, (m.get(e.int0) || 0) + 1); }
+    }
+    const chanTop = new Map();
+    for (const [k, m] of chanInt) chanTop.set(k, [...m.entries()].sort((a, b) => b[1] - a[1])[0][0]);
+    for (const e of watch) if (!e.music) e.interest = e.int0 || (e.key && chanTop.get(e.key)) || 'Everything else';
+    return chanTop;
+  }
+
+  // ---------- full details (from the lookup server) ----------
+  const MUSIC_TOPICS = new Set(['Music', 'Pop_music', 'Music_of_Asia', 'Independent_music', 'Electronic_music', 'Soul_music', 'Rock_music', 'Hip_hop_music',
+    'Rhythm_and_blues', 'Jazz', 'Classical_music', 'Country_music', 'Christian_music', 'Music_of_Latin_America', 'Reggae', 'Heavy_metal', 'Blues', 'Folk_music']);
+  const TOPIC_LABEL = {'Lifestyle_(sociology)': 'Lifestyle', 'Music_of_Asia': 'Asian music (K-pop, J-pop…)', 'Music_of_Latin_America': 'Latin music', 'Rhythm_and_blues': 'R&B',
+    'Video_game_culture': 'Video game culture', 'Role-playing_video_game': 'RPG games', 'Action-adventure_game': 'Action-adventure games', 'Action_game': 'Action games',
+    'Television_program': 'TV shows', 'Physical_fitness': 'Fitness', 'Performing_arts': 'Performing arts'};
+  const topicLabel = t => TOPIC_LABEL[t] || t.replace(/_/g, ' ');
+  let langNames = null;
+  try { langNames = new Intl.DisplayNames(['en'], {type: 'language'}); } catch (e) { langNames = null; }
+  function langOf(code, title) {
+    if (code) {
+      const base = String(code).split(/[-_]/)[0].toLowerCase();
+      if (base && base !== 'zxx' && base !== 'und') { try { return langNames ? langNames.of(base) : base; } catch (e) { return base; } }
+    }
+    const t = title || '';
+    if (/[가-힣]/.test(t)) return 'Korean';
+    if (/[\u3040-\u30ff]/.test(t)) return 'Japanese';
+    if (/[\u4e00-\u9fff]/.test(t)) return 'Chinese';
+    if (/[\u0400-\u04ff]/.test(t)) return 'Russian';
+    if (/[\u0e00-\u0e7f]/.test(t)) return 'Thai';
+    if (/[\u0600-\u06ff]/.test(t)) return 'Arabic';
+    if (/[\u0900-\u097f]/.test(t)) return 'Hindi';
+    return 'Unknown';
+  }
+  // details: Map(videoId → {d, c, t, tp, l, p, ch} or null)
+  function enrich(P, details) {
+    let have = 0;
+    for (const e of P.watch) {
+      const d = details.get(e.vid);
+      if (d) have++;
+      e.dur = d && d.d != null ? d.d : null;
+      e.sec = e.dur != null ? Math.min(e.dur, e.gap) : 0;
+      e.secMax = e.dur || 0;
+      e.cat = d ? d.c : null; e.tags = d ? d.t : null; e.topics = d ? d.tp || [] : [];
+      e.pub = d && d.p ? new Date(d.p) : null;
+      e.lang = langOf(d && d.l, e.title);
+      e.det = !!d;
+      e.music = isMusic(e) || e.cat === '10' || (e.topics.length > 0 && e.topics.every(t => MUSIC_TOPICS.has(t)));
+    }
+    P.chanTop = assignInterests(P.watch);
+    P.enriched = true;
+    P.coverage = have / Math.max(1, P.watch.length);
+  }
+
+  // ---------- per-year stats ----------
+  function prepare(raw) {
+    const watch = raw.watch.slice().sort((a, b) => a.t - b.t);
+    const search = raw.search.slice().sort((a, b) => a.t - b.t);
+    // gap to next play, for sessions
+    for (let i = 0; i < watch.length; i++) {
+      const e = watch[i];
+      e.gap = i + 1 < watch.length ? (watch[i + 1].t - e.t) / 1000 : Infinity;
+      e.music = isMusic(e);
+      e.key = e.ch ? chanKey(e.ch) : null;
+      e.y = e.t.getFullYear(); e.m = e.t.getMonth(); e.day = dayKey(e.t); e.wd = e.t.getDay(); e.hr = e.t.getHours();
+    }
+    for (const s of search) { s.y = s.t.getFullYear(); s.m = s.t.getMonth(); s.day = dayKey(s.t); s.norm = s.q.toLowerCase().replace(/\s+/g, ' ').trim(); }
+    // display name per channel key: prefer the plain (non-Topic, non-VEVO) name
+    const names = new Map();
+    for (const e of watch) {
+      if (!e.key) continue;
+      let m = names.get(e.key); if (!m) names.set(e.key, m = new Map());
+      m.set(e.ch, (m.get(e.ch) || 0) + 1);
+    }
+    const display = new Map();
+    for (const [k, m] of names) {
+      const sorted = [...m.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+      const plain = sorted.find(n => !/\s-\sTopic$/.test(n) && !/VEVO$/.test(n));
+      display.set(k, plain || cleanChan(sorted[0]) || sorted[0]);
+    }
+    const chanTop = assignInterests(watch);
+    // first time each channel shows up anywhere in the history
+    const firstSeen = new Map();
+    for (const e of watch) if (e.key && !firstSeen.has(e.key)) firstSeen.set(e.key, e.t);
+    const firstWatch = new Map();
+    for (const e of watch) if (!firstWatch.has(e.vid)) firstWatch.set(e.vid, e.t);
+    // channel ID for each channel, preferring the plain (non-Topic) channel, for looking up pictures
+    const idCounts = new Map();
+    for (const e of watch) {
+      if (!e.key || !e.chId) continue;
+      const plain = !/\s-\sTopic$/.test(e.ch) && !/VEVO$/.test(e.ch);
+      let m = idCounts.get(e.key); if (!m) idCounts.set(e.key, m = new Map());
+      m.set(e.chId, (m.get(e.chId) || 0) + (plain ? 1000 : 1));
+    }
+    const chanIds = new Map([...idCounts].map(([k, m]) => [k, [...m.entries()].sort((a, b) => b[1] - a[1])[0][0]]));
+    const counts = new Map();
+    for (const e of watch) counts.set(e.y, (counts.get(e.y) || 0) + 1);
+    // leave out stray early years with only a handful of plays (before history was really on)
+    const maxYear = Math.max(0, ...counts.values());
+    const years = [...counts.entries()].filter(([, n]) => n >= Math.max(50, maxYear * 0.05)).map(([y]) => y).sort();
+    return {watch, search, display, chanTop, firstSeen, firstWatch, chanIds, avatars: new Map(), enriched: false, years, first: watch[0] && watch[0].t, last: watch.length ? watch[watch.length - 1].t : null};
+  }
+
+  const countBy = (arr, f) => { const m = new Map(); for (const x of arr) { const k = f(x); if (k == null) continue; m.set(k, (m.get(k) || 0) + 1); } return m; };
+  const topOf = m => { let best = null, n = -1; for (const [k, v] of m) if (v > n) { best = k; n = v; } return best == null ? null : [best, n]; };
+
+  function channelsFor(P, ev) {
+    const g = new Map();
+    for (const e of ev) {
+      if (!e.key) continue;
+      let c = g.get(e.key);
+      if (!c) g.set(e.key, c = {key: e.key, channel: P.display.get(e.key), plays: 0, sec: 0, music: 0, vids: new Set(), months: new Set(), ints: new Map()});
+      c.plays++; c.sec += e.sec || 0; c.vids.add(e.vid); c.months.add(e.m);
+      if (e.music) c.music++; else c.ints.set(e.interest, (c.ints.get(e.interest) || 0) + 1);
+    }
+    const out = [...g.values()].map(c => {
+      const kind = c.music / c.plays > 0.5 ? 'Music' : 'Videos';
+      const ti = topOf(new Map([...c.ints].filter(([k]) => k !== 'Everything else')));
+      return {key: c.key, channel: c.channel, plays: c.plays, hours: c.sec / 3600, videos: c.vids.size, months: c.months, kind, interest: kind === 'Music' ? 'Music' : (ti ? ti[0] : 'Everything else')};
+    });
+    out.sort((a, b) => b.plays - a.plays || a.channel.localeCompare(b.channel));
+    return out;
+  }
+
+  function sessionsFor(ev) {
+    const out = [];
+    let run = [];
+    const flush = () => {
+      if (run.length >= 5) {
+        const a = run[0], b = run[run.length - 1];
+        const mins = Math.max(1, Math.round((b.t - a.t) / 60000));
+        const chans = countBy(run, e => e.key);
+        const tc = topOf(chans);
+        const music = run.filter(e => e.music).length / run.length;
+        out.push({start: a.t, end: b.t, mins, plays: run.length, first: a.title, firstVid: a.vid, topKey: tc && tc[0], music});
+      }
+      run = [];
+    };
+    for (const e of ev) { run.push(e); if (!(e.gap <= 1800)) flush(); }
+    flush();
+    return out.sort((a, b) => b.mins - a.mins || b.plays - a.plays);
+  }
+
+  function yearStats(P, year) {
+    const ev = P.watch.filter(e => e.y === year);
+    const se = P.search.filter(s => s.y === year);
+    const prevEv = P.watch.filter(e => e.y === year - 1);
+    const chans = channelsFor(P, ev);
+    const videos = chans.filter(c => c.kind === 'Videos'), artists = chans.filter(c => c.kind === 'Music');
+    const musicPlays = ev.filter(e => e.music).length;
+    const nonMusic = ev.filter(e => !e.music);
+    const lastMonth = ev.length ? ev[ev.length - 1].m : 11;
+    const monthsWithData = new Set(ev.map(e => e.m));
+
+    // interests
+    const ig = new Map();
+    for (const e of nonMusic) {
+      let r = ig.get(e.interest); if (!r) ig.set(e.interest, r = {interest: e.interest, plays: 0, sec: 0, chans: new Map()});
+      r.plays++; r.sec += e.sec || 0; if (e.key) r.chans.set(e.key, (r.chans.get(e.key) || 0) + 1);
+    }
+    const interests = [...ig.values()].map(r => ({interest: r.interest, plays: r.plays, hours: r.sec / 3600, share: r.plays / Math.max(1, nonMusic.length),
+      top: [...r.chans.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k]) => P.display.get(k))}))
+      .sort((a, b) => (a.interest === 'Everything else') - (b.interest === 'Everything else') || b.plays - a.plays);
+
+    // rewatched (not songs): different days
+    const bv = new Map();
+    for (const e of nonMusic) { let r = bv.get(e.vid); if (!r) bv.set(e.vid, r = {vid: e.vid, title: e.title, key: e.key, plays: 0, days: new Set(), first: e.t, last: e.t}); r.plays++; r.days.add(e.day); r.last = e.t; }
+    const rewatched = [...bv.values()].filter(r => r.days.size >= 2)
+      .map(r => ({vid: r.vid, title: r.title, channel: r.key ? P.display.get(r.key) : '', plays: r.plays, days: r.days.size, dayList: [...r.days].sort(), first: r.first, last: r.last}))
+      .sort((a, b) => b.days - a.days || b.plays - a.plays);
+
+    // discovery
+    const disc = chans.filter(c => c.plays >= 5).map(c => {
+      const fs = P.firstSeen.get(c.key);
+      const fy = fs.getFullYear();
+      const status = fy === year ? 'New this year' : fy >= year - 2 ? 'Returning' : 'Long-timer';
+      return {...c, firstSeen: fs, status};
+    });
+    // ride or die counts full months only: drop the export's last month if it stops before the 25th
+    let fullMonths = [...monthsWithData].sort((a, b) => a - b);
+    const lastT = ev.length ? ev[ev.length - 1].t : null;
+    if (lastT && P.last && +lastT === +P.last && lastT.getDate() < 25) fullMonths = fullMonths.filter(m => m !== lastT.getMonth());
+    const rideOrDie = fullMonths.length >= 3 ? chans.filter(c => fullMonths.every(m => c.months.has(m))) : [];
+    let movers = null;
+    if (prevEv.length >= Math.max(500, ev.length * 0.15)) {
+      const prev = new Map(channelsFor(P, prevEv).map(c => [c.key, c]));
+      const cur = new Map(chans.map(c => [c.key, c]));
+      const keys = new Set([...prev.keys(), ...cur.keys()]);
+      movers = [];
+      for (const k of keys) {
+        const a = prev.get(k), b = cur.get(k);
+        const pa = a ? a.plays : 0, pb = b ? b.plays : 0;
+        if (pa + pb < 15) continue;
+        const sa = pa / prevEv.length, sb = pb / ev.length;
+        movers.push({channel: P.display.get(k), kind: (b || a).kind, before: sa, after: sb, change: sb - sa, playsBefore: pa, playsAfter: pb});
+      }
+    }
+
+    // searches
+    const sq = new Map();
+    const wt = ev.map(e => +e.t);
+    const after = t => { let lo = 0, hi = wt.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (wt[mid] <= t) lo = mid + 1; else hi = mid; } return lo; };
+    for (const s of se) {
+      let r = sq.get(s.norm); if (!r) sq.set(s.norm, r = {query: s.q, n: 0, days: new Set(), led: 0, next: new Map()});
+      r.n++; r.days.add(s.day);
+      const i = after(+s.t);
+      if (i < ev.length && ev[i].t - s.t <= 600000) { r.led++; r.next.set(ev[i].title, (r.next.get(ev[i].title) || 0) + 1); }
+    }
+    const searches = [...sq.values()].map(r => ({query: r.query, times: r.n, days: r.days.size, ledShare: r.led / r.n, next: (topOf(r.next) || [''])[0]}))
+      .sort((a, b) => b.times - a.times || b.days - a.days);
+    const searchEras = [];
+    for (let m = 0; m < 12; m++) {
+      const ms = se.filter(s => s.m === m);
+      if (!ms.length) continue;
+      const c = new Map();
+      for (const s of ms) { let r = c.get(s.norm); if (!r) c.set(s.norm, r = {query: s.q, n: 0}); r.n++; }
+      searchEras.push({month: m, total: ms.length, top: [...c.values()].sort((a, b) => b.n - a.n).slice(0, 5)});
+    }
+    const ledAll = searches.reduce((a, r) => a + r.ledShare * r.times, 0);
+
+    // monthly eras
+    const monthly = [];
+    for (let m = 0; m < 12; m++) {
+      const me = ev.filter(e => e.m === m);
+      if (!me.length) continue;
+      const nm = me.filter(e => !e.music), mu = me.filter(e => e.music);
+      const ti = topOf(countBy(nm.filter(e => e.interest !== 'Everything else'), e => e.interest));
+      const tc = topOf(countBy(nm, e => e.key)), ta = topOf(countBy(mu, e => e.key));
+      monthly.push({month: m, plays: me.length, interest: ti ? ti[0] : null, interestShare: ti ? ti[1] / Math.max(1, nm.length) : 0,
+        channel: tc ? P.display.get(tc[0]) : null, artist: ta ? P.display.get(ta[0]) : null, musicShare: mu.length / me.length});
+    }
+
+    // habits
+    const heat = Array.from({length: 7}, () => new Array(24).fill(0));
+    for (const e of ev) heat[e.wd][e.hr]++;
+    const daily = countBy(ev, e => e.day);
+    const dayKeys = [...daily.keys()].sort();
+    let streak = 0, best = {n: 0, start: null, end: null}, prev = null, start = null;
+    for (const k of dayKeys) {
+      const d = new Date(k + 'T12:00:00');
+      if (prev && (d - prev) / 86400000 < 1.5) streak++; else { streak = 1; start = k; }
+      if (streak > best.n) best = {n: streak, start, end: k};
+      prev = d;
+    }
+    const busiest = topOf(daily);
+    const late = ev.filter(e => e.hr < 5).length;
+    const wdCounts = new Array(7).fill(0), hrCounts = new Array(24).fill(0);
+    for (const e of ev) { wdCounts[e.wd]++; hrCounts[e.hr]++; }
+    const sessions = sessionsFor(ev).slice(0, 50).map(s => ({...s, channel: s.topKey ? P.display.get(s.topKey) : ''}));
+    const yearStart = new Date(year, 0, 1), yearEnd = ev.length ? ev[ev.length - 1].t : new Date(year, 11, 31);
+    const daysTotal = Math.round((new Date(yearEnd.getFullYear(), yearEnd.getMonth(), yearEnd.getDate()) - yearStart) / 86400000) + 1;
+    const firstDay = ev.length ? new Date(ev[0].t.getFullYear(), ev[0].t.getMonth(), ev[0].t.getDate()) : yearStart;
+
+    // full-details extras
+    let full = null;
+    if (P.enriched) {
+      const withDet = ev.filter(e => e.det);
+      const sec = ev.reduce((a, e) => a + (e.sec || 0), 0), secMax = ev.reduce((a, e) => a + (e.secMax || 0), 0);
+      const musicSec = ev.filter(e => e.music).reduce((a, e) => a + (e.sec || 0), 0);
+      const tc = new Map();
+      for (const e of withDet) for (const t of e.topics) if (t !== 'Music') { let r = tc.get(t); if (!r) tc.set(t, r = {n: 0, sec: 0}); r.n++; r.sec += e.sec || 0; }
+      const topics = [...tc.entries()].map(([t, r]) => ({topic: topicLabel(t), genre: MUSIC_TOPICS.has(t), plays: r.n, hours: r.sec / 3600, share: r.n / Math.max(1, withDet.length)})).sort((a, b) => b.plays - a.plays);
+      const LB = [['Under 1 min', 60], ['1–4 min', 240], ['4–10 min', 600], ['10–20 min', 1200], ['20–60 min', 3600], ['Over 1 hour', Infinity]];
+      const lengths = {};
+      for (const kind of ['Videos', 'Music']) {
+        const es = withDet.filter(e => e.dur != null && (kind === 'Music') === e.music);
+        lengths[kind] = LB.map(([label, max], i) => { const n = es.filter(e => e.dur < max && (i === 0 || e.dur >= LB[i - 1][1])).length; return {label, plays: n, share: n / Math.max(1, es.length)}; });
+      }
+      const longest = withDet.reduce((a, e) => (e.dur || 0) > (a ? a.dur : 0) ? e : a, null);
+      const AB = [['Same day', 1], ['Within a week', 7], ['Within a month', 31], ['Within a year', 365], ['Older', Infinity]];
+      const fresh = {}, freshChans = {};
+      for (const kind of ['Videos', 'Music']) {
+        const es = withDet.filter(e => e.pub && (kind === 'Music') === e.music && +P.firstWatch.get(e.vid) === +e.t);
+        const age = e => Math.max(0, (e.t - e.pub) / 86400000);
+        fresh[kind] = AB.map(([label, max], i) => { const n = es.filter(e => age(e) < max && (i === 0 || age(e) >= AB[i - 1][1])).length; return {label, plays: n, share: n / Math.max(1, es.length)}; });
+        const byC = new Map();
+        for (const e of es) { if (!e.key) continue; let a = byC.get(e.key); if (!a) byC.set(e.key, a = []); a.push(age(e)); }
+        freshChans[kind] = [...byC.entries()].filter(([, a]) => a.length >= 8).map(([k, a]) => {
+          a.sort((x, y) => x - y);
+          return {channel: P.display.get(k), n: a.length, early: a.filter(x => x < 1).length / a.length, median: a[a.length >> 1]};
+        });
+      }
+      const langMonths = [];
+      const langTotal = countBy(ev, e => e.lang);
+      for (let m = 0; m < 12; m++) { const me = ev.filter(e => e.m === m); if (me.length) langMonths.push({month: m, plays: me.length, langs: countBy(me, e => e.lang)}); }
+      const nonEnglish = ev.filter(e => e.lang !== 'English' && e.lang !== 'Unknown').length / Math.max(1, ev.length);
+      full = {hours: sec / 3600, hoursMax: secMax / 3600, musicHours: musicSec / 3600, videoHours: (sec - musicSec) / 3600, coverage: withDet.length / Math.max(1, ev.length),
+        topics, lengths, longest: longest ? {title: longest.title, vid: longest.vid, hours: longest.dur / 3600} : null, fresh, freshChans,
+        langMonths, langTotal: [...langTotal.entries()].sort((a, b) => b[1] - a[1]), nonEnglish};
+      for (const m of monthly) m.hours = ev.filter(e => e.m === m.month).reduce((a, e) => a + (e.sec || 0), 0) / 3600;
+    }
+
+    return {
+      full,
+      year, plays: ev.length, uniqueVideos: new Set(ev.map(e => e.vid)).size, channels: chans.length, musicPlays, musicShare: musicPlays / Math.max(1, ev.length),
+      first: ev[0] && ev[0].t, last: ev.length ? ev[ev.length - 1].t : null, lastMonth, partialStart: firstDay > yearStart,
+      chans, videos, artists, interests, rewatched,
+      disc, rideOrDie, movers, prevPlays: prevEv.length,
+      searches, searchEras, searchTotal: se.length, searchUnique: sq.size, searchRepeated: searches.filter(r => r.times > 1).length, searchLedShare: se.length ? ledAll / se.length : 0,
+      monthly,
+      heat, daily, daysWatched: daily.size, daysTotal, streak: best, busiest, lateShare: late / Math.max(1, ev.length),
+      peakDay: wdCounts.indexOf(Math.max(...wdCounts)), peakHour: hrCounts.indexOf(Math.max(...hrCounts)), sessions
+    };
+  }
+
+  return {parseFiles, prepare, yearStats, enrich, MONTHS, MONTHS_LONG, DAYS, DAYS_LONG, dayKey, parseHtmlDate, htmlEntries};
+})();
+
+
+// Shareable cards drawn on a canvas, saved as PNG.
+const Share = (() => {
+  const W = 1080, POST = 1350, STORY = 1920;
+  const INK = '#f4f4f2', MUTE = '#9c9c9c', BG = '#121212', CARD = '#1d1d1d';
+  const ACC = {channels: '#338ced', artists: '#f47230', searches: '#00b894', months: '#9887ef'};
+  const SANS = 'Helvetica Neue, Helvetica, Arial, sans-serif', SERIF = 'Georgia, Times New Roman, serif';
+  const fmt = n => Number(n).toLocaleString('en-US');
+
+  function fit(ctx, text, max) {
+    text = String(text == null ? '' : text);
+    if (ctx.measureText(text).width <= max) return text;
+    while (text.length > 1 && ctx.measureText(text + '…').width > max) text = text.slice(0, -1);
+    return text + '…';
+  }
+  function frame(ctx, kind, year, title, sub) {
+    const H = ctx.canvas.height;
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = ACC[kind]; ctx.fillRect(0, 0, W, 14);
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    ctx.fillStyle = MUTE; ctx.font = '500 30px ' + SANS; ctx.fillText('My YouTube Wrapped ' + year, 72, 110);
+    ctx.fillStyle = INK; ctx.font = '400 84px ' + SERIF; ctx.fillText(title, 72, 210);
+    const tw = ctx.measureText(title).width;
+    if (sub) { ctx.fillStyle = MUTE; ctx.font = '400 30px ' + SANS; ctx.fillText(fit(ctx, sub, W - 72 - (72 + tw + 28)), 72 + tw + 28, 210); }
+  }
+  const initials = n => String(n).replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).slice(0, 2).map(w => [...w][0] || '').join('').toUpperCase() || '?';
+  function hue(s) { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h % 360; }
+
+  const loadImg = src => new Promise(res => { if (!src || !String(src).startsWith('data:image/')) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  const hrsText = x => (x >= 100 ? fmt(Math.round(x)) : x.toFixed(1)) + ' hrs';
+  async function drawTop(canvas, kind, year, rows, metric, pics) {
+    const imgs = await Promise.all(rows.map(r => loadImg(pics && pics.get(r.channel))));
+    const ctx = canvas.getContext('2d');
+    const by = metric === 'hours' ? 'By hours' : 'By plays';
+    frame(ctx, kind, year, kind === 'channels' ? 'Top 10 channels' : 'Top 10 artists', kind === 'channels' ? by + ' · no music' : by);
+    const top = 310, rowH = 96;
+    rows.forEach((r, i) => {
+      const y = top + i * rowH;
+      ctx.fillStyle = ACC[kind]; ctx.font = '400 46px ' + SERIF; ctx.textAlign = 'right'; ctx.fillText(String(i + 1), 128, y + 52); ctx.textAlign = 'left';
+      const cx = 200, cy = y + 36, rad = 36;
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      if (imgs[i]) { ctx.clip(); ctx.drawImage(imgs[i], cx - rad, cy - rad, rad * 2, rad * 2); }
+      else { ctx.fillStyle = `hsl(${hue(r.channel)} 35% 30%)`; ctx.fill(); ctx.fillStyle = INK; ctx.font = '600 26px ' + SANS; ctx.textAlign = 'center'; ctx.fillText(initials(r.channel), cx, cy + 9); ctx.textAlign = 'left'; }
+      ctx.restore();
+      ctx.fillStyle = INK; ctx.font = '500 38px ' + SANS; ctx.fillText(fit(ctx, r.channel, 560), 262, y + 50);
+      ctx.fillStyle = MUTE; ctx.font = '400 30px ' + SANS; ctx.textAlign = 'right'; ctx.fillText(metric === 'hours' ? hrsText(r.hours) : fmt(r.plays) + ' plays', W - 72, y + 50); ctx.textAlign = 'left';
+    });
+    if (!rows.length) { ctx.fillStyle = MUTE; ctx.font = '400 34px ' + SANS; ctx.fillText('Nothing to show for this year', 72, top + 40); }
+  }
+
+  function wrap(ctx, text, max) {
+    const out = []; let line = '';
+    String(text == null ? '' : text).split(/\s+/).filter(Boolean).forEach(word => {
+      while (ctx.measureText((line ? line + ' ' : '') + word).width > max && ctx.measureText(word).width > max) {
+        if (line) { out.push(line); line = ''; continue; }
+        let k = word.length; while (k > 1 && ctx.measureText(word.slice(0, k)).width > max) k--;
+        out.push(word.slice(0, k)); word = word.slice(k);
+      }
+      const t = line ? line + ' ' + word : word;
+      if (ctx.measureText(t).width <= max) line = t; else { out.push(line); line = word; }
+    });
+    if (line) out.push(line);
+    return out;
+  }
+  function layout(ctx, items, w, size) {
+    const lh = Math.round(size * 1.25), blocks = [];
+    let total = 0;
+    items.forEach((it, k) => {
+      ctx.font = it.weight + ' ' + size + 'px ' + SANS;
+      const lines = wrap(ctx, it.text, w), gapB = k ? Math.round(size * 0.5) : 0;
+      blocks.push({it, lines, gapB}); total += gapB + lines.length * lh;
+    });
+    return {blocks, total, lh};
+  }
+  // One text size for the whole card: the largest at which every month fits its box.
+  function grid(ctx, byMonth, accent, itemsFn, empty) {
+    const H = ctx.canvas.height;
+    const cols = 3, rowsN = 4, x0 = 60, y0 = 250, gap = 18;
+    const cw = (W - x0 * 2 - gap * (cols - 1)) / cols, ch = (H - y0 - 60 - gap * (rowsN - 1)) / rowsN;
+    const w = cw - 44, h = ch - 46 - 22 - 10;
+    const cells = Core.MONTHS.map((mon, i) => { const v = byMonth.get(i); return v ? itemsFn(v) : [{text: empty, weight: '400', color: MUTE}]; });
+    let size = 34;
+    while (size > 14 && cells.some(items => layout(ctx, items, w, size).total > h)) size--;
+    cells.forEach((items, i) => {
+      const x = x0 + (i % cols) * (cw + gap), y = y0 + Math.floor(i / cols) * (ch + gap);
+      ctx.fillStyle = CARD; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, cw, ch, 18); else ctx.rect(x, y, cw, ch); ctx.fill();
+      ctx.fillStyle = accent; ctx.font = '600 36px ' + SANS; ctx.fillText(Core.MONTHS[i], x + 22, y + 48);
+      const L = layout(ctx, items, w, size);
+      let yy = y + 56;
+      L.blocks.forEach(b => {
+        yy += b.gapB; ctx.font = b.it.weight + ' ' + size + 'px ' + SANS; ctx.fillStyle = b.it.color;
+        b.lines.forEach(l => { yy += L.lh; ctx.fillText(l, x + 22, yy - Math.round(L.lh * 0.22)); });
+      });
+    });
+  }
+  function drawSearches(canvas, year, eras) {
+    const ctx = canvas.getContext('2d');
+    frame(ctx, 'searches', year, 'Search eras', 'Top searches each month');
+    grid(ctx, new Map(eras.map(e => [e.month, e])), ACC.searches,
+      e => e.top.slice(0, 3).map((r, k) => ({text: r.query, weight: k ? '400' : '500', color: k ? MUTE : INK})), 'No searches');
+  }
+  function drawMonths(canvas, year, monthly) {
+    const ctx = canvas.getContext('2d');
+    frame(ctx, 'months', year, 'Monthly eras', 'What each month was about');
+    grid(ctx, new Map(monthly.map(m => [m.month, m])), ACC.months, m => [
+      {text: m.interest || 'A bit of everything', weight: '500', color: INK},
+      {text: m.channel || '—', weight: '400', color: MUTE},
+      {text: '♪ ' + (m.artist || '—'), weight: '400', color: MUTE},
+      {text: fmt(m.plays) + ' plays', weight: '400', color: MUTE}
+    ], 'No plays');
+  }
+  const KINDS = ['channels', 'artists', 'searches', 'months'];
+  const NAMES = {channels: 'Top 10 channels', artists: 'Top 10 artists', searches: 'Search eras', months: 'Monthly eras'};
+  async function render(canvas, kind, Y, opts = {}) {
+    canvas.width = W; canvas.height = kind === 'searches' || kind === 'months' ? STORY : POST;
+    const metric = opts.metric === 'hours' ? 'hours' : 'plays';
+    const top = list => (metric === 'hours' ? [...list].sort((a, b) => b.hours - a.hours) : list).slice(0, 10);
+    if (kind === 'channels') await drawTop(canvas, kind, Y.year, top(Y.videos), metric, opts.pics);
+    else if (kind === 'artists') await drawTop(canvas, kind, Y.year, top(Y.artists), metric, opts.pics);
+    else if (kind === 'searches') drawSearches(canvas, Y.year, Y.searchEras);
+    else drawMonths(canvas, Y.year, Y.monthly);
+  }
+  async function save(canvas, filename) {
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+    if (!blob) throw new Error('no-image');
+    // Inside a Claude artifact, plain download links don't work; use its save prompt instead.
+    if (window.claude && typeof window.claude.use === 'function') {
+      const d = await window.claude.use('downloads').catch(() => null);
+      if (d) { await d.save({filename, data: blob}); return; }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+  return {render, save, KINDS, NAMES, initials, hue};
+})();
+
+// Page: upload, then draw the Wrapped. All data stays in this tab.
+(() => {
+  const $ = s => document.querySelector(s);
+  const fmt = n => Number(n).toLocaleString('en-US');
+  const pct = (x, d = 0) => (x * 100).toFixed(d) + '%';
+  const fdate = t => t ? t.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}) : '—';
+  const fday = k => { const d = new Date(k + 'T12:00:00'); return d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}); };
+  const hour = h => (h % 12 || 12) + (h < 12 ? ' am' : ' pm');
+  function h(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'style') e.style.cssText = v;
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (const k of kids.flat(Infinity)) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
+    return e;
+  }
+  const INT_COLORS = ['#338ced', '#f47230', '#00b894', '#9887ef', '#e84393', '#fdcb6e', '#00cec9', '#e17055', '#74b9ff', '#a29bfe', '#55efc4', '#fab1a0', '#81ecec', '#ffeaa7', '#ff7675', '#b2bec3', '#dfe6e9'];
+  const intColor = new Map();
+  const colorOf = name => {
+    if (name === 'Music') return '#f47230';
+    if (name === 'Everything else') return '#636e72';
+    if (!intColor.has(name)) intColor.set(name, INT_COLORS[intColor.size % INT_COLORS.length]);
+    return intColor.get(name);
+  };
+
+  // ---------- upload ----------
+  const S = {P: null, year: null, view: 'year', section: 'core', cache: new Map(), page: {}, kind: 'Videos', mkind: 'Videos', dkind: 'Videos', status: 'all', ckind: 'Videos', share: 'channels', rank: 'plays', fkind: 'Videos', lkind: 'Videos', metric: {channels: 'hours', artists: 'plays'}, enriching: null};
+  const API = String(window.WRAPPED_API || '').trim().replace(/\/+$/, '');
+  const statusEl = $('#upload-status');
+  function say(msg, bad) { statusEl.textContent = msg; statusEl.classList.toggle('bad', !!bad); }
+
+  async function readFiles(fileList) {
+    const files = [...fileList];
+    if (!files.length) return;
+    say('Reading your files…');
+    const texts = [];
+    try {
+      for (const f of files) {
+        if (/\.zip$/i.test(f.name) || f.type === 'application/zip' || f.type === 'application/x-zip-compressed') {
+          if (typeof DecompressionStream === 'undefined') throw new Error('old-browser');
+          const entries = await ZipLite.list(f);
+          const want = entries.filter(e => /(watch|search)[-_ ]?history\.(json|html)$/i.test(e.name));
+          if (!want.length) throw new Error('no-history-in-zip');
+          for (const e of want) { say('Unzipping ' + e.name.split('/').pop() + '…'); texts.push({name: e.name, text: await e.read()}); }
+        } else {
+          texts.push({name: f.name, text: await f.text()});
+        }
+      }
+      say('Crunching your history…');
+      await new Promise(r => setTimeout(r, 30));
+      const raw = Core.parseFiles(texts);
+      if (!raw.watch.length) throw new Error('no-watch');
+      start(Core.prepare(raw));
+    } catch (err) {
+      const m = String(err && err.message || err);
+      const msg = {
+        'not-zip': 'That zip file couldn’t be opened. Try downloading it from Google Takeout again.',
+        'no-history-in-zip': 'That zip doesn’t have your YouTube history in it. In Takeout, make sure “YouTube and YouTube Music” is ticked and “history” is included.',
+        'no-watch': 'No watch history found. Add the file called watch-history (.json or .html), or the whole Takeout zip.',
+        'date-format': 'Your history is in a language this page can’t read dates in yet. Export again with the JSON format (step 4 below).',
+        'old-browser': 'Your browser is too old to open zip files. Unzip it first and add the watch-history file, or use a current Chrome, Edge, Firefox or Safari.',
+        'unsupported-compression': 'That zip uses a format this page can’t open. Unzip it first and add the watch-history file.'
+      }[m] || 'Something went wrong reading that file. Try the whole Takeout zip, or the watch-history file on its own.';
+      say(msg, true);
+    }
+  }
+  const drop = $('#drop');
+  $('#file').addEventListener('change', e => readFiles(e.target.files));
+  ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => readFiles(e.dataTransfer.files));
+  $('#restart').addEventListener('click', () => {
+    S.P = null; S.cache.clear(); S.enriching = null; $('#app').hidden = true; $('#upload').hidden = false; $('#restart').hidden = true; $('#file').value = ''; say('');
+    window.scrollTo(0, 0);
+  });
+
+  function start(P) {
+    S.P = P; S.cache.clear();
+    S.year = P.years[P.years.length - 1];
+    $('#upload').hidden = true; $('#app').hidden = false; $('#restart').hidden = false;
+    buildYearTabs(); draw();
+    window.scrollTo(0, 0);
+  }
+  const Y = year => { if (!S.cache.has(year)) S.cache.set(year, Core.yearStats(S.P, year)); return S.cache.get(year); };
+
+  // ---------- tabs ----------
+  const SECTIONS = [['core', 'Your year'], ['discovery', 'Discovery'], ['searches', 'Searches'], ['timelines', 'Timelines'], ['habits', 'Habits'], ['share', 'Shareables']];
+  function buildYearTabs() {
+    const bar = $('#years');
+    bar.replaceChildren(...[...S.P.years.map(y => h('button', {type: 'button', role: 'tab', 'data-year': y, onclick: () => { S.view = 'year'; S.year = y; S.page = {}; draw(); }}, y)),
+      S.P.years.length > 1 ? h('button', {type: 'button', role: 'tab', 'data-year': 'compare', onclick: () => { S.view = 'compare'; draw(); }}, 'Compare years') : null].filter(Boolean));
+    $('#sections').replaceChildren(...SECTIONS.map(([k, label]) => h('button', {type: 'button', role: 'tab', 'data-sec': k, onclick: () => { S.section = k; draw(); }}, label)));
+  }
+  function syncTabs() {
+    document.querySelectorAll('#years [role=tab]').forEach(b => b.setAttribute('aria-selected', String(S.view === 'compare' ? b.dataset.year === 'compare' : b.dataset.year === String(S.year))));
+    document.querySelectorAll('#sections [role=tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.sec === S.section)));
+    $('#sections').hidden = S.view === 'compare';
+  }
+
+  function draw() {
+    syncTabs();
+    $('#app-year').textContent = S.view === 'compare' ? '' : S.year;
+    const main = $('#main');
+    if (S.view === 'compare') { main.replaceChildren(...[detailsBanner(), compare()].filter(Boolean)); return; }
+    const y = Y(S.year);
+    const note = yearNote(y);
+    const body = {core, discovery, searches, timelines, habits, share}[S.section](y);
+    main.replaceChildren(...[S.section === 'share' ? null : detailsBanner(), note, body].filter(Boolean));
+    if (S.section === 'share') requestAnimationFrame(sizeShare);
+  }
+  function yearNote(y) {
+    const bits = [];
+    if (y.partialStart) bits.push('your history starts ' + fdate(y.first));
+    if (y.last && y.last < new Date(y.year, 11, 25)) bits.push('it runs through ' + fdate(y.last));
+    return bits.length ? h('p', {class: 'note'}, 'For ' + y.year + ', ' + bits.join(' and ') + ', so this year is a little short.') : null;
+  }
+
+  // ---------- small widgets ----------
+  const sec = (title, sub, ...body) => h('section', {class: 'sec'}, h('div', {class: 'sec-head'}, h('div', null, h('h2', null, title), sub ? h('p', {class: 'muted'}, sub) : null), body[0] && body[0].controls ? body.shift().controls : null), ...body);
+  const controls = (...kids) => ({controls: h('div', {class: 'controls'}, ...kids)});
+  function seg(label, key, opts, onChange) {
+    return h('div', {class: 'seg', role: 'group', 'aria-label': label}, opts.map(([v, t]) => h('button', {type: 'button', 'aria-pressed': String(S[key] === v), onclick: () => { S[key] = v; S.page[key] = 0; if (onChange) onChange(); draw(); }}, t)));
+  }
+  const tile = (label, big, sub) => h('div', {class: 'card tile'}, h('div', {class: 'muted'}, label), h('div', {class: 'big'}, big), sub ? h('div', {class: 'muted'}, sub) : null);
+  function pager(key, total, per) {
+    const p = S.page[key] || 0, pages = Math.max(1, Math.ceil(total / per));
+    return h('div', {class: 'pager'},
+      h('button', {type: 'button', disabled: p === 0, onclick: () => { S.page[key] = p - 1; draw(); }}, '‹ Prev'),
+      h('span', null, total ? `${p * per + 1}–${Math.min(total, (p + 1) * per)} of ${fmt(total)}` : 'None to show'),
+      h('button', {type: 'button', disabled: p >= pages - 1, onclick: () => { S.page[key] = p + 1; draw(); }}, 'Next ›'));
+  }
+  const pageOf = (key, list, per) => { const p = Math.min(S.page[key] || 0, Math.max(0, Math.ceil(list.length / per) - 1)); S.page[key] = p; return list.slice(p * per, p * per + per); };
+  const picOf = name => S.P && S.P.avatarByName ? S.P.avatarByName.get(name) : null;
+  const avatar = (name, ring) => {
+    const pic = picOf(name);
+    if (pic) return h('img', {class: 'av', src: pic, alt: '', style: ring ? 'border-color:' + ring : null});
+    return h('div', {class: 'av', style: `background:hsl(${Share.hue(name)} 32% 34%);${ring ? 'border-color:' + ring : ''}`, 'aria-hidden': 'true'}, Share.initials(name));
+  };
+  const hrs = x => x >= 100 ? fmt(Math.round(x)) : x.toFixed(1);
+
+  // ---------- full details: ask the lookup server about the video IDs ----------
+  function detailsBanner() {
+    if (!S.P) return null;
+    if (S.P.enriched && !S.enriching) {
+      const c = S.P.coverage, partial = S.P.lookupNote;
+      if (partial && API) return h('div', {class: 'card banner'}, h('div', {class: 'banner-text'}, h('b', null, `Full details added for ${pct(c)} of your plays`), h('div', {class: 'muted small'}, partial)),
+        h('button', {type: 'button', class: 'primary', onclick: runLookup}, 'Try again'));
+      return h('p', {class: 'note'}, `Full details added for ${pct(c)} of your plays. Deleted and private videos have no details, so hours are a slight undercount.`);
+    }
+    if (!API) return null;
+    if (S.enriching) {
+      const e = S.enriching;
+      return h('div', {class: 'card banner'}, h('div', {class: 'banner-text'}, h('b', null, e.label), h('div', {class: 'muted small'}, 'You can keep browsing while this runs.')),
+        h('div', {class: 'progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(e.pct * 100)}, h('div', {style: `width:${(e.pct * 100).toFixed(1)}%`})));
+    }
+    return h('div', {class: 'card banner'},
+      h('div', {class: 'banner-text'}, h('b', null, 'Add hours watched, genres and channel pictures'),
+        h('div', {class: 'muted small'}, 'Sends only the IDs of the videos and channels you watched to our lookup server, which asks YouTube for their length, category, language, upload date and picture. Your dates, searches and the rest of your file stay on this device. Uses YouTube API Services: ', h('a', {href: 'https://www.youtube.com/t/terms', target: '_blank', rel: 'noopener'}, 'YouTube Terms of Service'), ', ', h('a', {href: 'https://policies.google.com/privacy', target: '_blank', rel: 'noopener'}, 'Google Privacy Policy'), '.'),
+        S.lookupError ? h('div', {class: 'small bad'}, S.lookupError) : null),
+      h('button', {type: 'button', class: 'primary', onclick: runLookup}, 'Add details'));
+  }
+  async function post(path, ids) {
+    const r = await fetch(API + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ids})});
+    if (r.status === 429) return {quota: true};
+    if (!r.ok) throw new Error('lookup ' + r.status);
+    return r.json();
+  }
+  async function pool(items, n, fn) {
+    let i = 0;
+    await Promise.all(Array.from({length: Math.min(n, items.length)}, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } }));
+  }
+  let refreshTimer = null;
+  const refresh = () => { if (refreshTimer) return; refreshTimer = setTimeout(() => { refreshTimer = null; const b = $('.banner'); const nb = detailsBanner(); if (b && nb) b.replaceWith(nb); }, 150); };
+  async function runLookup() {
+    const P = S.P;
+    S.lookupError = null;
+    const ids = [...new Set(P.watch.map(e => e.vid))];
+    const chunks = [];
+    for (let i = 0; i < ids.length; i += 500) chunks.push(ids.slice(i, i + 500));
+    const details = new Map();
+    let done = 0, quota = false;
+    S.enriching = {label: `Looking up ${fmt(ids.length)} videos…`, pct: 0};
+    draw();
+    try {
+      await pool(chunks, 4, async chunk => {
+        if (quota) return;
+        const r = await post('/v1/videos', chunk);
+        if (r.quota) { quota = true; return; }
+        for (const [id, v] of Object.entries(r.videos || {})) details.set(id, v);
+        if (r.quota) quota = true;
+        done += chunk.length;
+        S.enriching = {label: `Looking up videos… ${fmt(done)} of ${fmt(ids.length)}`, pct: done / ids.length * 0.85};
+        refresh();
+      });
+      if (!details.size) throw new Error(quota ? 'quota' : 'empty');
+      if (P !== S.P) return;
+      Core.enrich(P, details);
+      S.cache.clear();
+      // pictures for each year's top 100 channels and artists
+      S.enriching = {label: 'Getting channel pictures…', pct: 0.9}; refresh();
+      const want = new Set();
+      for (const yr of P.years) { const y = Y(yr); for (const c of [...y.videos.slice(0, 100), ...y.artists.slice(0, 100)]) { const id = P.chanIds.get(c.key); if (id) want.add(id); } }
+      const cids = [...want], cchunks = [];
+      for (let i = 0; i < cids.length; i += 100) cchunks.push(cids.slice(i, i + 100));
+      const pics = new Map();
+      await pool(cchunks, 3, async chunk => {
+        if (quota) return;
+        const r = await post('/v1/channels', chunk).catch(() => ({}));
+        if (r.quota) { quota = true; return; }
+        for (const [id, img] of Object.entries(r.channels || {})) if (img) pics.set(id, img);
+      });
+      P.avatarByName = new Map();
+      for (const [k, id] of P.chanIds) if (pics.has(id)) P.avatarByName.set(P.display.get(k), pics.get(id));
+      if (quota) P.lookupNote = 'Our daily YouTube lookup limit ran out partway, so some videos are missing details. Videos already looked up are kept, so trying again tomorrow only fetches the rest.';
+      if (!quota) P.lookupNote = null;
+      S.enriching = null; S.cache.clear(); S.metric = {channels: 'hours', artists: 'plays'};
+      draw();
+    } catch (err) {
+      S.enriching = null;
+      S.lookupError = String(err.message) === 'quota'
+        ? 'Our daily YouTube lookup limit has run out. Try again tomorrow — everything else works without it.'
+        : 'The lookup server couldn’t be reached. Check your connection and try again — everything else works without it.';
+      draw();
+    }
+  }
+  const thumb = vid => h('img', {class: 'thumb', src: 'https://i.ytimg.com/vi/' + vid + '/mqdefault.jpg', alt: '', loading: 'lazy', onerror: e => { e.target.style.visibility = 'hidden'; }});
+  const ytLink = (vid, text) => h('a', {href: 'https://www.youtube.com/watch?v=' + vid, target: '_blank', rel: 'noopener'}, text);
+  function table(cols, rows) {
+    return h('div', {class: 'tablewrap'}, h('table', null,
+      h('thead', null, h('tr', null, cols.map(c => h('th', {class: c.num ? 'num' : null, style: c.w ? 'width:' + c.w : null}, c.label)))),
+      h('tbody', null, rows.map(r => h('tr', null, cols.map(c => h('td', {class: c.num ? 'num' : null}, c.get(r))))))));
+  }
+  function bars(rows, label, value, text, color, sub) {
+    const max = Math.max(1, ...rows.map(value));
+    return h('div', {class: 'bars bars-fixed', role: 'list'}, rows.map(r => h('div', {class: 'brow', role: 'listitem'},
+      h('div', {class: 'lbl'}, label(r)), h('div', {class: 'val'}, text(r)),
+      h('div', {class: 'track'}, h('div', {class: 'fill', style: `width:${(value(r) / max * 100).toFixed(1)}%;background:${color ? color(r) : 'var(--accent)'}`})),
+      sub ? h('div', {class: 'sub'}, sub(r)) : null)));
+  }
+
+  const FRESH_COLORS = ['#00b894', '#338ced', '#9887ef', '#fdcb6e', '#e17055'];
+  const LEN_COLORS = ['#e84393', '#f47230', '#fdcb6e', '#00b894', '#338ced', '#9887ef'];
+  function stack(rows, colors) {
+    return h('div', null,
+      h('div', {class: 'stack', role: 'img', 'aria-label': rows.map(r => r.label + ' ' + pct(r.share)).join(', ')}, rows.map((r, i) => r.share > 0 ? h('div', {style: `width:${(r.share * 100).toFixed(2)}%;background:${colors[i]}`, title: `${r.label}: ${pct(r.share)}`}) : null)),
+      h('div', {class: 'sleg'}, rows.map((r, i) => h('div', null, h('span', {class: 'sw', style: 'background:' + colors[i]}), r.label, h('b', null, pct(r.share))))));
+  }
+
+  // ---------- Your year ----------
+  function core(y) {
+    const topV = y.videos[0], topA = y.artists[0];
+    const topI = y.interests.find(i => i.interest !== 'Everything else');
+    const lede = h('p', {class: 'lede'}, 'In ', h('b', null, y.year), ' you pressed play ', h('b', null, fmt(y.plays)), ' times on ', h('b', null, fmt(y.uniqueVideos)), ' different videos.',
+      topV ? [' Your top channel outside music was ', h('b', null, topV.channel)] : null,
+      topA ? [', your top artist was ', h('b', null, topA.channel)] : null,
+      topI ? [', and your biggest interest looks like ', h('b', null, topI.interest)] : null, '.');
+    const F = y.full;
+    const tiles = h('div', {class: 'tiles'},
+      F ? tile('Hours watched (estimated)', hrs(F.hours), 'Up to ' + hrs(F.hoursMax) + ' if every video played in full') : null,
+      tile('Plays', fmt(y.plays), fmt(y.uniqueVideos) + ' different videos'),
+      tile('Channels', fmt(y.channels), 'Official, Topic and VEVO channels counted once'),
+      tile('Music', pct(y.musicShare), F ? 'of plays were songs: ' + hrs(F.musicHours) + ' hrs of music, ' + hrs(F.videoHours) + ' hrs of everything else' : 'of your plays were songs'),
+      F ? null : tile('Days you watched', fmt(y.daysWatched), 'out of ' + fmt(y.daysTotal)));
+    let list = S.kind === 'all' ? y.chans : S.kind === 'Music' ? y.artists : y.videos;
+    if (F && S.rank === 'hours') list = [...list].sort((a, b) => b.hours - a.hours);
+    const per = 33, shown = pageOf('kind', list, per), start = (S.page.kind || 0) * per;
+    const hcard = h('div', {class: 'hcard', hidden: true, 'aria-hidden': 'true'});
+    const showCard = (cell, c, rank) => {
+      hcard.replaceChildren(
+        h('div', {class: 't'}, h('span', {class: 'nm'}, c.channel), h('span', {class: 'muted small'}, '#' + rank)),
+        h('div', {class: 's'}, fmt(c.plays) + ' plays' + (F ? ' · ' + hrs(c.hours) + ' hrs' : '') + ' · ' + fmt(c.videos) + ' different videos'),
+        h('span', {class: 'chip', style: 'color:' + colorOf(c.interest)}, c.interest));
+      hcard.hidden = false;
+      const g = gridEl.getBoundingClientRect(), r = cell.getBoundingClientRect();
+      let left = r.left - g.left + r.width / 2 - 120;
+      left = Math.max(0, Math.min(left, g.width - 240));
+      hcard.style.left = left + 'px'; hcard.style.top = (r.bottom - g.top + 6) + 'px';
+    };
+    const gridEl = h('div', {class: 'cgrid rel', role: 'list', 'aria-label': 'Top channels'}, shown.map((c, i) => {
+      const cell = h('div', {class: 'cell', role: 'listitem', tabindex: 0, 'aria-label': `${start + i + 1}. ${c.channel}, ${fmt(c.plays)} plays, ${c.interest}`},
+        avatar(c.channel, colorOf(c.interest)), h('span', {class: 'rk3'}, start + i + 1));
+      cell.addEventListener('mouseenter', () => showCard(cell, c, start + i + 1));
+      cell.addEventListener('focus', () => showCard(cell, c, start + i + 1));
+      cell.addEventListener('click', () => showCard(cell, c, start + i + 1));
+      cell.addEventListener('mouseleave', () => { hcard.hidden = true; });
+      cell.addEventListener('blur', () => { hcard.hidden = true; });
+      return cell;
+    }));
+    gridEl.append(hcard);
+    const shownInts = [...new Set(shown.map(c => c.interest))];
+    const legend = h('div', {class: 'legend'}, shownInts.map(n => h('span', null, h('i', {style: 'color:' + colorOf(n)}), n)));
+    const ints = y.interests.filter(i => i.interest !== 'Everything else');
+    const intsShown = pageOf('int', ints, 10);
+    const intBars = bars(intsShown, r => r.interest, r => r.plays, r => fmt(r.plays) + ' plays' + (F ? ' · ' + hrs(r.hours) + ' hrs' : '') + ' · ' + pct(r.share), r => colorOf(r.interest), r => r.top.join(', '));
+    const topicCards = F ? h('div', {class: 'two'},
+      h('div', {class: 'card'}, h('h3', null, 'Music genres'), bars(F.topics.filter(t => t.genre).slice(0, 8), t => t.topic, t => t.share, t => pct(t.share), () => '#f47230')),
+      h('div', {class: 'card'}, h('h3', null, 'Everything else'), bars(F.topics.filter(t => !t.genre).slice(0, 8), t => t.topic, t => t.share, t => pct(t.share), () => '#338ced'))) : null;
+    const rw = pageOf('rw', y.rewatched, 10);
+    const rwStart = (S.page.rw || 0) * 10;
+    const rwTable = table([
+      {label: '#', w: '3em', get: r => rwStart + rw.indexOf(r) + 1},
+      {label: 'Video', get: r => h('div', {class: 'vid'}, thumb(r.vid), h('div', null, ytLink(r.vid, r.title), h('div', {class: 'muted small'}, r.channel)))},
+      {label: 'Days', num: true, w: '4.5em', get: r => r.days},
+      {label: 'Plays', num: true, w: '4.5em', get: r => r.plays},
+      {label: 'First', w: '7em', get: r => fdate(r.first)},
+      {label: 'Last', w: '7em', get: r => fdate(r.last)}], rw);
+    return h('div', {class: 'panel'}, lede, tiles,
+      sec('Top channels', 'Point at a picture (or tap it) for plays and interest. The number is the rank, and the ring color is the channel’s main interest.',
+        controls(seg('Which channels', 'kind', [['Videos', 'Videos'], ['Music', 'Music'], ['all', 'All']]), F ? seg('Rank by', 'rank', [['plays', 'Plays'], ['hours', 'Hours']]) : null),
+        h('div', {class: 'card'}, gridEl, legend, pager('kind', list.length, per))),
+      sec('Top interests', F ? 'Everything except music, grouped by title, tags, channel and YouTube’s category.' : 'Everything except music, sorted by title and channel name. It’s a best guess: add details above for YouTube’s own categories.',
+        h('div', {class: 'card'}, intBars, pager('int', ints.length, 10))),
+      F ? sec('Topics', 'YouTube’s own topic labels, as a share of your plays. A video can carry several.', topicCards) : null,
+      sec('Most rewatched (not songs)', 'Videos you came back to on different days, ranked by how many days.',
+        h('div', {class: 'card'}, rwTable, pager('rw', y.rewatched.length, 10))));
+  }
+
+  // ---------- Discovery ----------
+  function discovery(y) {
+    const list = y.disc.filter(c => (S.dkind === 'all' || c.kind === S.dkind) && (S.status === 'all' || c.status === S.status));
+    const counts = s => y.disc.filter(c => c.status === s).length;
+    const shown = pageOf('disc', list, 10), st = (S.page.disc || 0) * 10;
+    const strip = c => h('div', {class: 'strip', 'aria-label': 'Months watched'}, Core.MONTHS.map((m, i) => h('i', {class: c.months.has(i) ? 'on' : null, title: m})));
+    const parts = [
+      h('p', {class: 'lede'}, 'Of the ', h('b', null, fmt(y.disc.length)), ' channels you played at least 5 times in ', y.year, ', ', h('b', null, fmt(counts('New this year'))), ' were new to you. ',
+        h('b', null, fmt(y.rideOrDie.length)), ' showed up in every month.'),
+      h('div', {class: 'tiles'},
+        tile('New this year', fmt(counts('New this year')), 'First played in ' + y.year),
+        tile('Returning', fmt(counts('Returning')), 'First played in ' + (y.year - 2) + ' or ' + (y.year - 1)),
+        tile('Long-timers', fmt(counts('Long-timer')), 'With you since ' + (y.year - 3) + ' or earlier'),
+        tile('Ride or die', fmt(y.rideOrDie.length), 'Played every month')),
+      sec('New vs. loyal', 'Channels you played 5+ times, and when you first found them. The strip shows the months you watched.',
+        controls(seg('Status', 'status', [['all', 'All'], ['New this year', 'New'], ['Returning', 'Returning'], ['Long-timer', 'Long-timers']], () => { S.page.disc = 0; }),
+          seg('Videos or music', 'dkind', [['Videos', 'Videos'], ['Music', 'Music'], ['all', 'All']], () => { S.page.disc = 0; })),
+        h('div', {class: 'card'}, table([
+          {label: '#', w: '3em', get: c => st + shown.indexOf(c) + 1},
+          {label: 'Channel', get: c => h('div', {class: 'vid'}, avatar(c.channel), c.channel)},
+          {label: 'Status', w: '9em', get: c => c.status},
+          {label: 'First seen', w: '8em', get: c => fdate(c.firstSeen)},
+          {label: 'Plays', num: true, w: '5em', get: c => fmt(c.plays)},
+          {label: 'Months', w: '11em', get: strip}], shown), pager('disc', list.length, 10))),
+      sec('Ride or die', 'Channels you played in every month' + (y.rideOrDie.length ? '' : ' — none this year'),
+        h('div', {class: 'rod'}, y.rideOrDie.slice(0, 24).map(c => h('div', {class: 'card rod-item'}, avatar(c.channel, colorOf(c.interest)), h('div', null, h('div', {class: 'chan-name'}, c.channel), h('div', {class: 'muted small'}, fmt(c.plays) + ' plays'))))))
+    ];
+    if (y.movers) {
+      const mv = y.movers.filter(m => m.kind === S.mkind);
+      const up = mv.filter(m => m.change > 0).sort((a, b) => b.change - a.change).slice(0, 8);
+      const down = mv.filter(m => m.change < 0).sort((a, b) => a.change - b.change).slice(0, 8);
+      const list2 = (rows, word) => h('div', {class: 'movers'}, rows.length ? rows.map(m => h('div', {class: 'mover'}, avatar(m.channel),
+        h('div', {class: 'grow'}, h('div', {class: 'chan-name'}, m.channel), h('div', {class: 'muted small'}, `${pct(m.before, 1)} → ${pct(m.after, 1)} of your plays`)),
+        h('b', {class: word}, (m.change > 0 ? '+' : '') + (m.change * 100).toFixed(1) + ' pts'))) : h('p', {class: 'muted'}, 'None'));
+      parts.push(sec('Biggest risers and drops', `Each channel’s share of all your plays in ${y.year - 1} vs. ${y.year}. Shares keep it fair, since you watched a different amount each year.`,
+        controls(seg('Videos or music', 'mkind', [['Videos', 'Videos'], ['Music', 'Music']])),
+        h('div', {class: 'two'}, h('div', {class: 'card'}, h('h3', null, 'Rising'), list2(up, 'up')), h('div', {class: 'card'}, h('h3', null, 'Fading'), list2(down, 'down')))));
+    } else parts.push(sec('Biggest risers and drops', `There isn’t enough history from ${y.year - 1} to compare against.`));
+    if (y.full) {
+      const fr = y.full.fresh[S.fkind], fc = y.full.freshChans[S.fkind];
+      const early = [...fc].sort((a, b) => b.early - a.early || a.median - b.median).slice(0, 8);
+      const late = [...fc].sort((a, b) => b.median - a.median).slice(0, 8);
+      const ageText = d => d < 1 ? 'same day' : d < 60 ? Math.round(d) + ' days' : d < 730 ? Math.round(d / 30.4) + ' months' : (d / 365).toFixed(1) + ' years';
+      const rows = (list, f) => h('div', {class: 'movers'}, list.length ? list.map(c => h('div', {class: 'mover'}, avatar(c.channel), h('div', {class: 'grow'}, h('div', {class: 'chan-name'}, c.channel), h('div', {class: 'muted small'}, fmt(c.n) + ' videos found this year')), h('b', null, f(c)))) : h('p', {class: 'muted'}, 'Not enough videos'));
+      parts.push(sec('Day-one viewer?', 'How long after upload you first watched each video you found this year. Rewatches are left out.',
+        controls(seg('Videos or music', 'fkind', [['Videos', 'Videos'], ['Music', 'Music']])),
+        h('div', {class: 'card'}, stack(fr, FRESH_COLORS)),
+        h('div', {class: 'two'}, h('div', {class: 'card'}, h('h3', null, 'First in line'), h('p', {class: 'muted small'}, 'Share you watched within a day of upload'), rows(early, c => pct(c.early))),
+          h('div', {class: 'card'}, h('h3', null, 'Catching up'), h('p', {class: 'muted small'}, 'Typical age of a video when you found it'), rows(late, c => ageText(c.median))))));
+    }
+    return h('div', {class: 'panel'}, parts);
+  }
+
+  // ---------- Searches ----------
+  function searches(y) {
+    if (!y.searchTotal) return h('div', {class: 'panel'}, h('p', {class: 'lede'}, 'No searches found for ' + y.year + '. If you have one, add your search-history file too (it’s in the same Takeout folder).'));
+    const top = y.searches[0];
+    const shown = pageOf('srch', y.searches, 10), st = (S.page.srch || 0) * 10;
+    return h('div', {class: 'panel'},
+      h('p', {class: 'lede'}, 'You searched YouTube ', h('b', null, fmt(y.searchTotal)), ' times in ', y.year, ', for ', h('b', null, fmt(y.searchUnique)), ' different things. Your most-repeated search was “', h('b', null, top.query), '”, ', fmt(top.times), ' times.'),
+      h('div', {class: 'tiles'},
+        tile('Searches', fmt(y.searchTotal), 'Busiest month: ' + Core.MONTHS_LONG[[...y.searchEras].sort((a, b) => b.total - a.total)[0].month]),
+        tile('Searched more than once', fmt(y.searchRepeated), 'Things you kept coming back to'),
+        tile('Led to a watch', pct(y.searchLedShare), 'A video started within 10 minutes')),
+      sec('Most-repeated searches', 'What you kept typing, and the video you most often played right after',
+        h('div', {class: 'card'}, table([
+          {label: '#', w: '3em', get: r => st + shown.indexOf(r) + 1},
+          {label: 'Search', w: '28%', get: r => r.query},
+          {label: 'Times', num: true, w: '4.5em', get: r => r.times},
+          {label: 'Days', num: true, w: '4.5em', get: r => r.days},
+          {label: 'Led to watch', num: true, w: '7em', get: r => pct(r.ledShare)},
+          {label: 'What you watched next', get: r => r.next || '—'}], shown), pager('srch', y.searches.length, 10))),
+      sec('Search eras', 'Your top 5 searches each month',
+        h('div', {class: 'eras'}, y.searchEras.map(m => h('div', {class: 'card era'}, h('div', {class: 'era-head'}, h('b', null, Core.MONTHS_LONG[m.month]), h('span', {class: 'muted small'}, fmt(m.total) + ' searches')),
+          m.top.map((q, i) => h('div', {class: 'era-line' + (i ? ' muted' : '')}, q.query, h('span', {class: 'muted small'}, ' ×' + q.n))))))));
+  }
+
+  // ---------- Timelines ----------
+  function timelines(y) {
+    const maxPlays = Math.max(1, ...y.monthly.map(m => m.plays));
+    const yearStart = new Date(y.year, 0, 1), yearLen = (new Date(y.year + 1, 0, 1) - yearStart) / 86400000;
+    const shown = pageOf('tl', y.rewatched, 10);
+    return h('div', {class: 'panel'},
+      sec('Monthly eras', 'Each month’s biggest interest (a best guess from titles), top channel and top artist. The bar shows how much you watched.',
+        h('div', {class: 'eras'}, y.monthly.map(m => h('div', {class: 'card era'},
+          h('div', {class: 'era-head'}, h('b', null, Core.MONTHS_LONG[m.month]), h('span', {class: 'muted small'}, fmt(m.plays) + ' plays')),
+          h('div', {class: 'meter'}, h('div', {style: `width:${(m.plays / maxPlays * 100).toFixed(1)}%;background:${colorOf(m.interest || 'Everything else')}`})),
+          h('div', {class: 'era-line'}, h('b', null, m.interest || 'A bit of everything'), m.interest ? h('span', {class: 'muted small'}, ' ' + pct(m.interestShare) + ' of non-music') : null),
+          h('div', {class: 'era-line muted'}, '▶ ', m.channel || '—'),
+          h('div', {class: 'era-line muted'}, '♪ ', m.artist || '—'))))),
+      sec('Rewatch timelines', 'Each dot is a day you watched the video. Point at one to see the date.',
+        h('div', {class: 'card'},
+          h('div', {class: 'tl-axis', 'aria-hidden': 'true'}, h('span'), h('span'), h('div', {class: 'months'}, Core.MONTHS.map(m => h('span', null, m)))),
+          shown.map((r, i) => h('div', {class: 'tl-row'},
+            h('span', {class: 'muted small'}, '#' + ((S.page.tl || 0) * 10 + i + 1)),
+            h('div', {class: 'tl-label'}, ytLink(r.vid, r.title), h('div', {class: 'muted small'}, r.days + ' days')),
+            h('div', {class: 'tl-track'}, r.dayList.map(k => { const d = (new Date(k + 'T12:00:00') - yearStart) / 86400000; return h('i', {style: `left:${(d / yearLen * 100).toFixed(2)}%`, title: fday(k)}); })))),
+          pager('tl', y.rewatched.length, 10))));
+  }
+
+  // ---------- Habits ----------
+  function habits(y) {
+    const maxH = Math.max(1, ...y.heat.flat());
+    const heat = h('div', {class: 'heat', role: 'img', 'aria-label': 'Plays by weekday and hour'},
+      h('span'), Array.from({length: 24}, (_, i) => h('span', {class: 'hh'}, i % 3 === 0 ? hour(i).replace(' ', '') : '')),
+      [1, 2, 3, 4, 5, 6, 0].map(d => [h('span', {class: 'hd'}, Core.DAYS[d]), y.heat[d].map((n, hr) => h('i', {style: `opacity:${n ? (0.12 + 0.88 * n / maxH).toFixed(2) : 0.04}`, title: `${Core.DAYS_LONG[d]} ${hour(hr)}: ${fmt(n)} plays`}))]));
+    // calendar: weeks as columns
+    const start = new Date(y.year, 0, 1), end = new Date(y.year, 11, 31);
+    const maxD = Math.max(1, ...y.daily.values());
+    const cells = [];
+    for (let i = 0; i < start.getDay(); i++) cells.push(h('i', {class: 'blank'}));
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      const k = Core.dayKey(d), n = y.daily.get(k) || 0;
+      cells.push(h('i', {style: n ? `opacity:${(0.15 + 0.85 * Math.sqrt(n / maxD)).toFixed(2)}` : null, class: n ? null : 'zero', title: `${fday(k)}: ${fmt(n)} plays`}));
+    }
+    const sess = pageOf('sess', y.sessions, 10), st = (S.page.sess || 0) * 10;
+    return h('div', {class: 'panel'},
+      h('p', {class: 'lede'}, 'You watched something on ', h('b', null, fmt(y.daysWatched)), ' of ', fmt(y.daysTotal), ' days in ', y.year, ', including a ', h('b', null, y.streak.n + '-day'), ' streak. Your busiest day of the week is ', h('b', null, Core.DAYS_LONG[y.peakDay]), ', your busiest hour is ', h('b', null, hour(y.peakHour)), ', and ', pct(y.lateShare), ' of your plays happen between midnight and 5 am.'),
+      h('div', {class: 'tiles'},
+        tile('Longest daily streak', y.streak.n + ' days', y.streak.start ? fday(y.streak.start) + ' to ' + fday(y.streak.end) : ''),
+        tile('Late-night plays', pct(y.lateShare), 'Between midnight and 5 am'),
+        tile('Busiest day', y.busiest ? fmt(y.busiest[1]) : '—', y.busiest ? 'plays on ' + fday(y.busiest[0]) : ''),
+        tile('Longest session', y.sessions[0] ? (y.sessions[0].mins / 60).toFixed(1) + ' hrs' : '—', 'From first to last play, no break over 30 min')),
+      sec('When you watch', 'Plays by day of the week and hour, in your time zone. Brighter means more.', h('div', {class: 'card'}, heat)),
+      sec('Every day of your year', 'Each square is a day. Brighter means more plays.', h('div', {class: 'card scroll-x'}, h('div', {class: 'cal'}, cells))),
+      ...(y.full ? habitsFull(y) : []),
+      sec('Binge sessions', 'Your longest runs of 5+ plays with no break over 30 minutes, measured from the first play to the last.',
+        h('div', {class: 'card'}, table([
+          {label: '#', w: '3em', get: s => st + sess.indexOf(s) + 1},
+          {label: 'Date', w: '7em', get: s => fdate(s.start)},
+          {label: 'Time', w: '9em', get: s => s.start.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}) + '–' + s.end.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'})},
+          {label: 'Hours', num: true, w: '4.5em', get: s => (s.mins / 60).toFixed(1)},
+          {label: 'Plays', num: true, w: '4.5em', get: s => s.plays},
+          {label: 'Started with', get: s => ytLink(s.firstVid, s.first)},
+          {label: 'Mostly', w: '20%', get: s => s.channel}], sess), pager('sess', y.sessions.length, 10))));
+  }
+
+  const LANG_COLORS = ['#338ced', '#f47230', '#00b894', '#9887ef', '#e84393', '#fdcb6e', '#00cec9'];
+  function habitsFull(y) {
+    const F = y.full;
+    const langs = F.langTotal.filter(([n]) => n !== 'Unknown').slice(0, 6).map(([n]) => n);
+    const col = n => { const i = langs.indexOf(n); return i < 0 ? 'var(--muted)' : LANG_COLORS[i]; };
+    const cols = h('div', {class: 'langs'}, Core.MONTHS.map((mn, m) => {
+      const r = F.langMonths.find(x => x.month === m);
+      const parts = r ? [...r.langs.entries()].sort((a, b) => (langs.indexOf(a[0]) < 0 ? 99 : langs.indexOf(a[0])) - (langs.indexOf(b[0]) < 0 ? 99 : langs.indexOf(b[0]))) : [];
+      return h('div', {class: 'lcol'}, h('div', {class: 'col'}, parts.map(([n, c]) => h('div', {style: `height:${(c / r.plays * 100).toFixed(2)}%;background:${col(n)}`, title: `${mn}: ${n} ${pct(c / r.plays)}`}))), h('div', {class: 'lab'}, mn));
+    }));
+    return [
+      sec('Length taste', 'Plays by the video’s full length.' + (F.longest ? ` The longest thing you played was “${F.longest.title}” (${F.longest.hours.toFixed(1)} hours).` : ''),
+        controls(seg('Videos or music', 'lkind', [['Videos', 'Videos'], ['Music', 'Music']])), h('div', {class: 'card'}, stack(F.lengths[S.lkind], LEN_COLORS))),
+      sec('Language mix', `Share of each month’s plays by language, from YouTube’s audio label (or the title’s alphabet). ${pct(F.nonEnglish)} of your plays weren’t in English.`,
+        h('div', {class: 'card'}, cols, h('div', {class: 'legend'}, [...langs, 'Other'].map(n => h('span', null, h('i', {style: 'color:' + (n === 'Other' ? 'var(--muted)' : col(n))}), n)))))
+    ];
+  }
+
+  // ---------- Shareables ----------
+  function share(y) {
+    const canvas = h('canvas', {class: 'share-canvas', role: 'img', 'aria-label': Share.NAMES[S.share] + ' for ' + y.year});
+    const metric = y.full && S.metric[S.share] ? S.metric[S.share] : 'plays';
+    const ready = Share.render(canvas, S.share, y, {metric, pics: S.P.avatarByName});
+    const msg = h('span', {class: 'muted small', role: 'status'});
+    const saveBtn = h('button', {type: 'button', class: 'saveicon', title: 'Save image', 'aria-label': 'Save ' + Share.NAMES[S.share] + ' image', onclick: async () => {
+      saveBtn.disabled = true;
+      try { await ready; await Share.save(canvas, `youtube-wrapped-${y.year}-${Share.NAMES[S.share].toLowerCase().replace(/\s+/g, '-')}${S.metric[S.share] && y.full ? '-by-' + metric : ''}.png`); msg.textContent = ''; }
+      catch (e) { msg.textContent = e && e.code === 'declined' ? 'Not saved.' : 'That image couldn’t be saved. Right-click it (or press and hold) to save instead.'; }
+      saveBtn.disabled = false;
+    }});
+    saveBtn.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const K = Share.KINDS, i = K.indexOf(S.share);
+    const go = k => { S.share = k; draw(); requestAnimationFrame(() => $('.sharebar') && $('.sharebar').scrollIntoView({block: 'start', behavior: 'smooth'})); };
+    return h('div', {class: 'panel share-panel'},
+      h('div', {class: 'sharebar'},
+        h('div', {class: 'sharenav'},
+          h('button', {type: 'button', class: 'arrow', 'aria-label': 'Previous card', onclick: () => go(K[(i + K.length - 1) % K.length])}, '‹'),
+          h('div', {class: 'seg', role: 'group', 'aria-label': 'Which card'}, K.map(k => h('button', {type: 'button', 'aria-pressed': String(k === S.share), onclick: () => go(k)}, Share.NAMES[k]))),
+          h('button', {type: 'button', class: 'arrow', 'aria-label': 'Next card', onclick: () => go(K[(i + 1) % K.length])}, '›')),
+        h('div', {class: 'sharenav'}, y.full && S.metric[S.share] ? h('div', {class: 'seg', role: 'group', 'aria-label': 'Rank by'}, [['plays', 'Plays'], ['hours', 'Hours']].map(([v, t]) => h('button', {type: 'button', 'aria-pressed': String(metric === v), onclick: () => { S.metric[S.share] = v; draw(); }}, t))) : null,
+        h('div', {class: 'seg', role: 'group', 'aria-label': 'Year'}, S.P.years.map(yr => h('button', {type: 'button', 'aria-pressed': String(yr === S.year), onclick: () => { S.year = yr; draw(); }}, yr))))),
+      h('div', {class: 'share-stage'}, canvas, h('div', {class: 'share-side'}, saveBtn, msg)));
+  }
+  function sizeShare() {
+    const c = $('.share-canvas'), stage = $('.share-stage'), bar = $('.sharebar');
+    if (!c || !stage) return;
+    let hgt = window.innerHeight - (bar ? bar.offsetHeight : 40) - 40;
+    hgt = Math.max(hgt, window.innerWidth <= 640 ? 300 : c.height > 1500 ? 560 : 420);
+    const ratio = c.width / c.height;
+    let w = hgt * ratio;
+    const maxW = stage.clientWidth - (window.innerWidth <= 640 ? 0 : 90);
+    if (w > maxW) { w = maxW; hgt = w / ratio; }
+    c.style.width = Math.floor(w) + 'px'; c.style.height = Math.floor(hgt) + 'px';
+  }
+  window.addEventListener('resize', sizeShare);
+
+  // ---------- Compare years ----------
+  function compare() {
+    const ys = S.P.years.map(Y);
+    const best = (f, rows) => { const v = rows.map(f); const m = Math.max(...v); return v.map(x => x === m); };
+    const rowsDef = [
+      ...(S.P.enriched ? [['Hours (estimated)', y => y.full.hours, x => hrs(x)]] : []),
+      ['Plays', y => y.plays, fmt], ['Different videos', y => y.uniqueVideos, fmt], ['Channels', y => y.channels, fmt],
+      ['Music share', y => y.musicShare, x => pct(x)], ['Searches', y => y.searchTotal, fmt], ['Days you watched', y => y.daysWatched, fmt],
+      ['Longest streak (days)', y => y.streak.n, fmt], ['Late-night share', y => y.lateShare, x => pct(x)]];
+    const tbl = h('div', {class: 'tablewrap'}, h('table', {class: 'cmp'},
+      h('thead', null, h('tr', null, h('th'), ys.map(y => h('th', {class: 'num'}, y.year)))),
+      h('tbody', null, rowsDef.map(([label, f, show]) => { const b = best(f, ys); return h('tr', null, h('td', null, label), ys.map((y, i) => h('td', {class: 'num' + (b[i] ? ' best' : '')}, show(f(y))))); }),
+        h('tr', null, h('td', null, 'Top channel'), ys.map(y => h('td', {class: 'num clip'}, y.videos[0] ? y.videos[0].channel : '—'))),
+        h('tr', null, h('td', null, 'Top artist'), ys.map(y => h('td', {class: 'num clip'}, y.artists[0] ? y.artists[0].channel : '—'))))));
+    // plays per month lines
+    const Wd = 760, Ht = 240, pl = 44, pb = 26, pt = 10;
+    const maxM = Math.max(1, ...ys.flatMap(y => y.monthly.map(m => m.plays)));
+    const YC = ['#338ced', '#f47230', '#00b894', '#9887ef', '#e84393', '#fdcb6e', '#00cec9'];
+    const x = m => pl + m * (Wd - pl - 10) / 11, yv = v => pt + (Ht - pt - pb) * (1 - v / maxM);
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', `0 0 ${Wd} ${Ht}`); svg.setAttribute('class', 'line'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Plays per month by year');
+    const add = (tag, at, text) => { const e = document.createElementNS(ns, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; svg.append(e); return e; };
+    for (let i = 0; i <= 4; i++) { const v = maxM * i / 4; add('line', {x1: pl, x2: Wd - 10, y1: yv(v), y2: yv(v), class: 'gridline'}); add('text', {x: pl - 6, y: yv(v) + 4, 'text-anchor': 'end', class: 'axis'}, fmt(Math.round(v))); }
+    Core.MONTHS.forEach((m, i) => add('text', {x: x(i), y: Ht - 6, 'text-anchor': 'middle', class: 'axis'}, m));
+    ys.forEach((y, k) => {
+      const pts = y.monthly.map(m => `${x(m.month).toFixed(1)},${yv(m.plays).toFixed(1)}`).join(' ');
+      add('polyline', {points: pts, fill: 'none', stroke: YC[k % YC.length], 'stroke-width': 2.5, 'stroke-linejoin': 'round'});
+      y.monthly.forEach(m => add('circle', {cx: x(m.month), cy: yv(m.plays), r: 3.5, fill: YC[k % YC.length]}).append(Object.assign(document.createElementNS(ns, 'title'), {textContent: `${Core.MONTHS_LONG[m.month]} ${y.year}: ${fmt(m.plays)} plays`})));
+    });
+    const legend = h('div', {class: 'legend'}, ys.map((y, k) => h('span', null, h('i', {style: 'color:' + YC[k % YC.length]}), y.year)));
+    const top = h('div', {class: 'top4'}, ys.map(y => h('div', {class: 'card'}, h('h3', null, y.year),
+      h('ol', {class: 'toplist'}, (S.ckind === 'Music' ? y.artists : y.videos).slice(0, 10).map((c, i) => h('li', null, h('span', {class: 'muted small n'}, i + 1), avatar(c.channel), h('span', {class: 'grow clip'}, c.channel), h('span', {class: 'muted small'}, fmt(c.plays))))))));
+    return h('div', {class: 'panel'},
+      h('p', {class: 'lede'}, 'Your years side by side. The first and last years may be partial, depending on how far back your history goes and when you exported it.'),
+      sec('Year by year', 'The highest number in each row is highlighted.', h('div', {class: 'card'}, tbl)),
+      sec('Plays per month', 'One line per year. Point at a dot for its number.', h('div', {class: 'card'}, svg, legend)),
+      sec('Top 10 each year', 'Ranked by plays', controls(seg('Videos or music', 'ckind', [['Videos', 'Videos'], ['Music', 'Music']])), top));
+  }
+})();
+
+</script>
+</body>
+</html>
