@@ -1169,13 +1169,13 @@ const Share = (() => {
     S.lookupError = null;
     const ids = [...new Set(P.watch.map(e => e.vid))];
     const chunks = [];
-    for (let i = 0; i < ids.length; i += 500) chunks.push(ids.slice(i, i + 500));
+    for (let i = 0; i < ids.length; i += 50) chunks.push(ids.slice(i, i + 50));
     const details = new Map();
     let done = 0, quota = false;
     S.enriching = {label: `Looking up ${fmt(ids.length)} videos…`, pct: 0};
     draw();
     try {
-      await pool(chunks, 4, async chunk => {
+      await pool(chunks, 6, async chunk => {
         if (quota) return;
         const r = await post('/v1/videos', chunk);
         if (r.quota) { quota = true; return; }
@@ -1194,9 +1194,9 @@ const Share = (() => {
       const want = new Set();
       for (const yr of P.years) { const y = Y(yr); for (const c of [...y.videos.slice(0, 100), ...y.artists.slice(0, 100)]) { const id = P.chanIds.get(c.key); if (id) want.add(id); } }
       const cids = [...want], cchunks = [];
-      for (let i = 0; i < cids.length; i += 100) cchunks.push(cids.slice(i, i + 100));
+      for (let i = 0; i < cids.length; i += 25) cchunks.push(cids.slice(i, i + 25));
       const pics = new Map();
-      await pool(cchunks, 3, async chunk => {
+      await pool(cchunks, 4, async chunk => {
         if (quota) return;
         const r = await post('/v1/channels', chunk).catch(() => ({}));
         if (r.quota) { quota = true; return; }
