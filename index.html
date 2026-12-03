@@ -1146,11 +1146,17 @@ const Share = (() => {
         S.lookupError ? h('div', {class: 'small bad'}, S.lookupError) : null),
       h('button', {type: 'button', class: 'primary', onclick: runLookup}, 'Add details'));
   }
+  // Errors carry a short reason the page can explain (helps whoever runs the site fix setup problems).
   async function post(path, ids) {
-    const r = await fetch(API + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ids})});
+    let r;
+    try { r = await fetch(API + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ids})}); }
+    catch (e) { throw Object.assign(new Error('unreachable'), {why: 'unreachable'}); }
     if (r.status === 429) return {quota: true};
-    if (!r.ok) throw new Error('lookup ' + r.status);
-    return r.json();
+    const text = await r.text();
+    let body = null;
+    try { body = JSON.parse(text); } catch (e) { throw Object.assign(new Error('not-json'), {why: 'not-json'}); }
+    if (!r.ok) throw Object.assign(new Error(body.error || 'http ' + r.status), {why: body.error || 'http', detail: body.detail || ''});
+    return body;
   }
   async function pool(items, n, fn) {
     let i = 0;
@@ -1204,9 +1210,15 @@ const Share = (() => {
       draw();
     } catch (err) {
       S.enriching = null;
-      S.lookupError = String(err.message) === 'quota'
-        ? 'Our daily YouTube lookup limit has run out. Try again tomorrow — everything else works without it.'
-        : 'The lookup server couldn’t be reached. Check your connection and try again — everything else works without it.';
+      const why = err.why || err.message;
+      S.lookupError = {
+        quota: 'Our daily YouTube lookup limit has run out. Try again tomorrow — everything else works without it.',
+        unreachable: `The lookup server couldn’t be reached. Everything else works without it. (For the site owner: check that WRAPPED_API is the Worker’s address and that the Worker’s ALLOWED_ORIGINS includes ${location.origin}.)`,
+        'not-json': 'The lookup server isn’t answering properly. (For the site owner: the Worker may still be running its starter code — paste in worker.js and deploy.)',
+        server_not_configured: 'The lookup server isn’t set up yet. (For the site owner: add the YT_KEY secret to the Worker and deploy.)',
+        origin_not_allowed: `This site isn’t allowed to use the lookup server. (For the site owner: add ${location.origin} to ALLOWED_ORIGINS.)`,
+        lookup_failed: 'YouTube turned down the lookup. (For the site owner: ' + (err.detail || 'check the API key') + ')'
+      }[why] || 'Something went wrong with the lookup. Try again later — everything else works without it.';
       draw();
     }
   }
