@@ -326,15 +326,21 @@ img.av{object-fit:cover;background:var(--line);padding:0}
 .tlx-band{position:absolute;left:0;right:0}
 .tlx-band.alt{background:color-mix(in srgb,var(--line) 45%,transparent)}
 .tlx-tag,.tlx-card{position:absolute;display:flex;align-items:center;gap:7px;white-space:nowrap;border:1px solid var(--line);background:var(--popover);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.18);cursor:pointer;font:inherit;text-align:left}
-.tlx-tag{height:26px;padding:0 9px 0 7px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.tlx-tag{height:26px;max-width:300px;padding:0 9px 0 7px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 .tlx-card{height:52px;padding:0 0 0 8px;overflow:hidden;max-width:230px}
 .tlx-tick{flex:none;width:10px;height:10px}
+.tlx-tag>span:last-child{overflow:hidden;text-overflow:ellipsis}
 .tlx-ct{display:flex;flex-direction:column;min-width:0;padding-right:4px}
 .tlx-ct b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis}
 .tlx-ct small{font-size:11px;color:var(--muted)}
 .tlx-card .av{flex:none;width:52px;height:52px;border-radius:0;border:0;font-size:13px;margin-left:auto}
 .tlx-tag:hover,.tlx-card:hover,.tlx-tag:focus-visible,.tlx-card:focus-visible{z-index:3;border-color:var(--fg);outline:none}
 .tlx-range{position:absolute;height:3px;border-radius:2px;opacity:.7}
+.tlx-era{position:absolute;border-radius:2px}
+.tlx-era-name{position:absolute;font-size:11px;white-space:nowrap;color:var(--fg)}
+.tlx-run{position:absolute;height:2px;opacity:.35}
+.tlx-tickday{position:absolute;width:3px;height:18px}
+.tlx-run-name{position:absolute;font-size:11px;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg)}
 .tlx-pop{position:absolute;z-index:5;width:290px;background:var(--popover);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:10px;padding:10px 12px;pointer-events:none;white-space:normal}
 .tlx-pw{font-size:var(--fs-cap);color:var(--muted)}
 .tlx-pt{font-weight:600;margin:2px 0}
@@ -448,7 +454,7 @@ img.av{object-fit:cover;background:var(--line);padding:0}
 <script>
 // Full details: paste the address of your lookup server here (see SETUP.md), e.g. 'https://youtube-wrapped-lookup.yourname.workers.dev'.
 // Leave it empty for the Lite version only.
-window.WRAPPED_API = window.WRAPPED_API || 'https://youtube-wrapped-lookup.bclaudeacct.workers.dev';
+window.WRAPPED_API = window.WRAPPED_API || '';
 </script>
 <script>
 // Minimal zip reader: finds entries by name and inflates them with the browser's DecompressionStream.
@@ -1102,6 +1108,21 @@ const Core = (() => {
     }
     ms.sort((a, b) => a.t - b.t);
 
+    // ---------- extra timeline bands: channel eras and each week's top search ----------
+    const chanMonths = videos.slice(0, 8).map(c => {
+      const values = new Array(12).fill(0);
+      for (const e of ev) if (e.key === c.key) values[e.m]++;
+      return {name: c.channel, values};
+    });
+    const wk = new Map();
+    for (const s of se) {
+      const d = new Date(s.t.getFullYear(), s.t.getMonth(), s.t.getDate()); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));   // that week's Monday
+      const k = dayKey(d); let m = wk.get(k); if (!m) wk.set(k, m = new Map());
+      let r = m.get(s.norm); if (!r) m.set(s.norm, r = {query: s.q, n: 0}); r.n++;
+    }
+    const weekSearches = [...wk.entries()].map(([k, m]) => { const top = [...m.values()].sort((a, b) => b.n - a.n)[0]; return {week: k, query: top.query, n: top.n}; })
+      .filter(w => w.n >= 3 && w.week.startsWith(String(year))).sort((a, b) => a.week < b.week ? -1 : 1);
+
     // ---------- viewer type (year summary card) ----------
     const ranked = interests.filter(i => i.interest !== 'Everything else');
     const ia = ranked[0] && ranked[0].interest, ib = ranked[1] && ranked[1].interest;
@@ -1122,7 +1143,7 @@ const Core = (() => {
       monthly,
       heat, daily, daysWatched: daily.size, daysTotal, streak: best, busiest, lateShare: late / Math.max(1, ev.length),
       peakDay: wdCounts.indexOf(Math.max(...wdCounts)), peakHour: hrCounts.indexOf(Math.max(...hrCounts)), sessions,
-      rabbit, milestones: ms, viewer: {type: vtype, tagline, interest: ia || '', firstYear: year === P.years[0], newChannels: disc.filter(c => c.status === 'New this year').length}
+      rabbit, milestones: ms, chanMonths, weekSearches, viewer: {type: vtype, tagline, interest: ia || '', firstYear: year === P.years[0], newChannels: disc.filter(c => c.status === 'New this year').length}
     };
   }
 
@@ -1354,7 +1375,10 @@ const Share = (() => {
 // tags (and picture cards for channels) placed by date. Drag, swipe or scroll sideways to move; zoom with − / +.
 // MilestoneTimeline(items, opts) → element
 //   items: [{t: Date, end?: Date, kind, label, title, sub, when, color, pic?: Node}]
-//   opts: {year, lanes: [{key, name, kinds: [..], color}], zoom?: px per day}
+//   opts: {year, lanes, zoom?: px per day}. A lane is one of:
+//     {name, color, kinds: [..]}                              tags for the items of those kinds (an item with onOpen opens on click)
+//     {name, color, type: 'eras', rows: [{name, values: [12 monthly numbers], unit}]}   a bar per row, thicker in busier months
+//     {name, color, type: 'runs', rows: [{name, days: ['YYYY-MM-DD', ...], color}]}     a tick for each day
 const MilestoneTimeline = (() => {
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -1394,7 +1418,47 @@ const MilestoneTimeline = (() => {
       labels.replaceChildren(mk('div', 'tlx-axis-pad'));
       let top = 34;
       view.replaceChildren(canvas);          // attach first, so each tag's real width can be measured
+      const monthX = m => x(new Date(year, m, 1));
+      const addLabel = (lane, li, laneH) => {
+        const lab = mk('div', 'tlx-lab' + (li % 2 ? ' alt' : '')); lab.style.height = laneH + 'px';
+        const sw = mk('i'); sw.style.background = lane.color; lab.append(sw, mk('span', null, lane.name));
+        labels.append(lab);
+      };
+      const addBand = (li, h) => { const band = mk('div', 'tlx-band' + (li % 2 ? ' alt' : '')); band.style.top = top + 'px'; band.style.height = h + 'px'; canvas.append(band); };
       opts.lanes.forEach((lane, li) => {
+        if (lane.type === 'eras') {
+          const rows = lane.rows.filter(r => r.values.some(v => v > 0));
+          if (!rows.length) return;
+          const laneH = rows.length * 36 + 16, max = Math.max(1, ...rows.flatMap(r => r.values));
+          addBand(li, laneH);
+          rows.forEach((r, i) => {
+            const y = top + 24 + i * 36, first = r.values.findIndex(v => v > 0);
+            const nm = mk('div', 'tlx-era-name', r.name); nm.style.left = (monthX(first) + 3) + 'px'; nm.style.top = (y - 15) + 'px'; canvas.append(nm);
+            r.values.forEach((v, m) => {
+              if (!v) return;
+              const th = Math.max(3, Math.round(16 * Math.sqrt(v / max)));
+              const seg = mk('div', 'tlx-era'); seg.style.left = monthX(m) + 'px'; seg.style.width = Math.max(2, monthX(m + 1) - monthX(m) - 1) + 'px';
+              seg.style.height = th + 'px'; seg.style.top = (y + 8 - th / 2) + 'px'; seg.style.background = lane.color; seg.style.opacity = (0.45 + 0.55 * v / max).toFixed(2);
+              seg.tabIndex = -1; hoverPop(seg, MON[m] + ' ' + year, r.name, v.toLocaleString('en-US') + ' ' + (r.unit || 'plays'));
+              canvas.append(seg);
+            });
+          });
+          addLabel(lane, li, laneH); top += laneH; return;
+        }
+        if (lane.type === 'runs') {
+          const rows = lane.rows.filter(r => r.days.length);
+          if (!rows.length) return;
+          const laneH = rows.length * 30 + 16;
+          addBand(li, laneH);
+          rows.forEach((r, i) => {
+            const y = top + 12 + i * 30, ds = r.days.slice().sort(), dx = d => x(new Date(d + 'T12:00:00'));
+            const span = mk('div', 'tlx-run'); span.style.left = dx(ds[0]) + 'px'; span.style.width = (dx(ds[ds.length - 1]) - dx(ds[0]) + 4) + 'px'; span.style.top = (y + 8) + 'px'; span.style.background = r.color; canvas.append(span);
+            ds.forEach(d => { const tk = mk('div', 'tlx-tickday'); tk.style.left = dx(d) + 'px'; tk.style.top = y + 'px'; tk.style.background = r.color;
+              hoverPop(tk, new Date(d + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}), r.name, 'Watched that day'); canvas.append(tk); });
+            const nm = mk('div', 'tlx-run-name', r.name + ' · ' + ds.length + ' days'); nm.style.left = (dx(ds[ds.length - 1]) + 10) + 'px'; nm.style.top = (y + 1) + 'px'; canvas.append(nm);
+          });
+          addLabel(lane, li, laneH); top += laneH; return;
+        }
         const list = items.filter(it => lane.kinds.includes(it.kind)).sort((a, b) => a.t - b.t);
         if (!list.length) return;
         const band = mk('div', 'tlx-band' + (li % 2 ? ' alt' : '')); band.style.top = top + 'px';
@@ -1409,7 +1473,7 @@ const MilestoneTimeline = (() => {
           const show = () => openPop(tag, it);
           tag.addEventListener('mouseenter', show); tag.addEventListener('focus', show);
           tag.addEventListener('mouseleave', closePop); tag.addEventListener('blur', closePop);
-          tag.addEventListener('click', e => { if (moved) { e.preventDefault(); return; } show(); });
+          tag.addEventListener('click', e => { if (moved) { e.preventDefault(); return; } if (it.onOpen) { closePop(); it.onOpen(); } else show(); });
           tag.style.left = x(it.t) + 'px'; tag.style.top = '0px'; tag.style.visibility = 'hidden';
           canvas.append(tag);
           return {it, tag, card, left: x(it.t)};
@@ -1431,17 +1495,20 @@ const MilestoneTimeline = (() => {
             rng.style.top = (top + rowTop[p.r] + p.h + 2) + 'px'; rng.style.background = p.it.color; canvas.append(rng);
           }
         });
-        const lab = mk('div', 'tlx-lab' + (li % 2 ? ' alt' : '')); lab.style.height = laneH + 'px';
-        const sw = mk('i'); sw.style.background = lane.color; lab.append(sw, mk('span', null, lane.name));
-        labels.append(lab);
+        addLabel(lane, li, laneH);
         top += laneH;
       });
       canvas.style.height = top + 'px';
       canvas.append(pop);
       return x;
     }
+    function hoverPop(node, when, title, sub) {
+      node.addEventListener('mouseenter', () => openPop(node, {when, title, sub}));
+      node.addEventListener('mouseleave', closePop);
+    }
     function openPop(tag, it) {
       pop.replaceChildren(mk('div', 'tlx-pw', it.when + (it.time ? ', ' + it.time : '')), mk('div', 'tlx-pt', it.title), mk('div', 'tlx-ps', it.sub));
+      if (it.onOpen) pop.append(mk('div', 'tlx-pw', 'Click to open the whole chain'));
       pop.hidden = false;
       const vw = view.clientWidth, l = Math.min(parseFloat(tag.style.left), view.scrollLeft + vw - 300);
       pop.style.left = Math.max(view.scrollLeft + 6, l) + 'px';
@@ -2009,14 +2076,29 @@ const MilestoneTimeline = (() => {
     {key: 'counts', name: 'Counts & streaks', kinds: ['plays', 'hours', 'streak'], color: '#338ced'},
     {key: 'finds', name: 'New finds', kinds: ['favorite', 'regular'], color: '#00b894'},
     {key: 'moments', name: 'Big moments', kinds: ['longest', 'rewatch', 'binge'], color: '#e84393'}];
+  function openHole(y, rank) {
+    S.section = 'searches'; S.rhOpen.add(y.year + ':' + rank); S.page.rh = Math.floor((rank - 1) / 10);
+    draw();
+    requestAnimationFrame(() => { const el = document.querySelectorAll('.rh')[(rank - 1) % 10]; if (el) el.scrollIntoView({block: 'start', behavior: 'smooth'}); });
+  }
   function milestones(y) {
     if (!y.milestones.length) return null;
     const items = y.milestones.map(m => ({...m, color: MS_COLOR[m.kind] || 'var(--muted)', pic: m.channel && (m.kind === 'favorite' || m.kind === 'regular') ? avatar(m.channel) : null}));
-    const tl = MilestoneTimeline(items, {year: y.year, lanes: MS_LANES});
+    const day = d => d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+    y.rabbit.holes.forEach(x => items.push({kind: 'hole', t: x.date, label: x.fromSearch ? x.query : x.firstTitle, title: x.fromSearch ? '“' + x.query + '”' : x.firstTitle,
+      sub: (x.topic ? x.topic + ' · ' : '') + fmt(x.videos) + ' videos through ' + fmt(x.channels) + ' channels, ' + x.start + '–' + x.end, when: day(x.date), color: x.topic ? colorOf(x.topic) : 'var(--muted)',
+      onOpen: () => openHole(y, x.rank)}));
+    y.weekSearches.forEach(w => { const d = new Date(w.week + 'T12:00:00'); items.push({kind: 'wsearch', t: d, label: w.query, title: '“' + w.query + '”', sub: 'Your top search that week, ' + w.n + ' times', when: 'Week of ' + day(d), color: '#00b894'}); });
+    const lanes = [...MS_LANES,
+      {key: 'holes', name: 'Rabbit holes', kinds: ['hole'], color: '#f47230'},
+      {key: 'eras', name: 'Channel eras', type: 'eras', color: '#338ced', rows: y.chanMonths.map(c => ({...c, unit: 'plays'}))},
+      {key: 'weeks', name: 'Weekly top search', kinds: ['wsearch'], color: '#00b894'}];
+    const tl = MilestoneTimeline(items, {year: y.year, lanes});
     if (y.first && y.first.getFullYear() === y.year) tl.scrollToDate(y.first);
-    return sec('Milestones', 'Your year’s firsts, counts and finds, laid out by date. Drag sideways to move through the year, and point at (or tap) a milestone for the details. A future favorite is a channel you first watched this year that ended up in your top 50; a new regular is one you came back to on more than 20 different days.',
+    return sec('Milestones', 'Your year laid out by date: milestones, rabbit holes (click one to open its chain), your top channels month by month, and each week’s top search. Drag sideways to move through the year, and point at (or tap) anything for the details. A future favorite is a channel you first watched this year that ended up in your top 50; a new regular is one you came back to on more than 20 different days.',
       h('div', {class: 'card tlx-card-wrap'}, tl));
   }
+
 
 
   // ---------- Timelines ----------
