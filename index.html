@@ -6,20 +6,20 @@
 <title>YouTube Wrapped — make your own</title>
 <meta name="description" content="A detailed YouTube Wrapped from your own Google Takeout history. Runs entirely in your browser: your history never leaves your device.">
 <style>
-/* Matches the look of "My YouTube Wrapped": warm neutrals, serif headline and big numbers,
+/* Matches the look of "My YouTube Wrapped": neutral grays (near-black in dark mode), full-width layout, serif headline and big numbers,
    pill year tabs, underlined section tabs, outlined segmented controls, quiet cards. Light and dark follow the system. */
 :root{
   color-scheme:light dark;
-  --bg:#faf9f5;--panel:#ffffff;--line:#e6e3da;--fg:#141413;--muted:#73726c;--popover:#ffffff;
-  --shadow:0 8px 24px rgba(20,20,19,.12),0 1px 3px rgba(20,20,19,.08);
+  --bg:#fafafa;--panel:#ffffff;--line:#e8e8e8;--fg:#141414;--muted:#6e6e6e;--popover:#ffffff;
+  --shadow:0 8px 24px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.08);
   --ok:#2e8a57;--bad:#c4473a;--accent:#338ced;
   --serif:"Tiempos Text","Iowan Old Style","Palatino Linotype",Georgia,"Times New Roman",serif;
   --sans:"Anthropic Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --r:10px;--fs:14px;--fs-cap:12.5px;--fs-head:17px;--gap-sm:8px;--gap-md:14px;--gap-xl:32px;
+  --r:10px;--fs:14px;--fs-cap:12.5px;--fs-head:17px;--gap-sm:8px;--gap-md:14px;--gap-xl:32px;--pad:16px;--side:24px;
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#262624;--panel:#30302e;--line:#3e3e3a;--fg:#faf9f5;--muted:#a6a39a;--popover:#3a3a37;
-    --shadow:0 10px 28px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.3);--ok:#5bc48a;--bad:#ef7b6e}
+  :root{--bg:#0b0b0b;--panel:#1f1f1f;--line:#282828;--fg:#eeeeee;--muted:#7a7a7a;--popover:#262626;
+    --shadow:0 10px 28px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.35);--ok:#5bc48a;--bad:#ef7b6e}
 }
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--fg)}
@@ -27,7 +27,8 @@ body{font:var(--fs)/1.5 var(--sans);-webkit-font-smoothing:antialiased}
 a{color:inherit}
 button{font:inherit;color:inherit}
 [hidden]{display:none!important}
-.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.wrap{margin:0;padding:0 var(--side)}
+#upload{max-width:1120px}
 .muted{color:var(--muted)}
 .small{font-size:var(--fs-cap)}
 .clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -35,12 +36,12 @@ button{font:inherit;color:inherit}
 .rel{position:relative}
 
 /* header */
-.top{display:flex;justify-content:space-between;align-items:center;max-width:1120px;margin:0 auto;padding:18px 24px 6px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px var(--side) 6px}
 .brand{display:flex;align-items:center;gap:8px;font-weight:500}
 .logo{display:inline-grid;place-items:center;width:26px;height:19px;border-radius:5px;background:#ff3b30;color:#fff;font-size:9px}
 .pill{font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
 .ghost{background:transparent;border:1px solid var(--line);border-radius:var(--r);padding:5px 12px;cursor:pointer;font-size:var(--fs-cap)}
-.ghost:hover{background:var(--panel)}
+.ghost:hover{background:var(--line)}
 .apptitle{font-family:var(--serif);font-weight:400;font-size:2.2rem;line-height:1.15;margin:14px 0 0}
 
 /* upload */
@@ -63,7 +64,7 @@ button{font:inherit;color:inherit}
 .howto li{margin:5px 0}
 .about ul{padding-left:20px;margin:0;color:var(--muted)}
 .about li{margin:5px 0}
-.foot{padding:40px 24px 60px}
+.foot{padding:40px var(--side) 60px}
 
 /* year pills + section tabs */
 .tabs{display:flex;flex-wrap:wrap}
@@ -89,7 +90,7 @@ button{font:inherit;color:inherit}
 .seg button{font-size:var(--fs-cap);background:transparent;color:var(--muted);border:0;padding:4px 10px;cursor:pointer}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:var(--pad)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--gap-md)}
 .tile .muted{font-size:var(--fs-cap)}
 .tile .big{font-family:var(--serif);font-weight:400;font-size:2rem;line-height:1.1;font-variant-numeric:tabular-nums;margin:4px 0}
@@ -226,8 +227,41 @@ img.av{object-fit:cover;background:var(--line);padding:0}
 .saveicon:hover{background:var(--muted);color:var(--bg)}
 .saveicon:disabled{opacity:.5;cursor:default}
 
+/* rabbit holes */
+.rhs{display:flex;flex-direction:column}
+.rh{border-bottom:1px solid var(--line)}
+.rh:last-child{border-bottom:0}
+.rh-head{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:12px 4px;background:none;border:0;color:var(--fg);text-align:left;cursor:pointer;border-radius:8px}
+.rh-head:hover{background:var(--line)}
+.rh-head:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.rh-chev{display:grid;place-items:center;color:var(--muted);transition:transform .15s}
+.rh-head[aria-expanded=true] .rh-chev{transform:rotate(90deg)}
+.rh-chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:var(--fs-cap);color:var(--muted)}
+.rh-q{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;background:rgba(51,140,237,.16);color:var(--fg)}
+.rh-p{padding:2px 8px;border-radius:6px;background:var(--line);color:var(--fg);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rh-meta{font-size:var(--fs-cap);color:var(--muted);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rh-list{margin:0 0 12px 30px;padding-left:14px;border-left:2px solid var(--line)}
+.rh-v{display:grid;grid-template-columns:3.2em 24px minmax(0,1fr);gap:8px;align-items:center;padding:4px 0;font-size:var(--fs-cap);font-variant-numeric:tabular-nums}
+.rh-v.music{background:var(--line);border-radius:6px;padding:6px 4px}
+.rh-v .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rh-v a{text-decoration:none}
+.rh-v a:hover{text-decoration:underline}
+.rh-mus{display:inline-flex;align-items:center;gap:4px;color:#f47230;font-weight:500}
+.rh-v .av{width:24px;height:24px;font-size:9px;border-width:0}
+
+/* milestones */
+.mslist{display:flex;flex-direction:column}
+.ms{display:grid;grid-template-columns:9.5em 30px minmax(0,1fr);gap:0 12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.ms:last-child{border-bottom:0}
+.ms-d{font-size:var(--fs-cap);color:var(--muted);padding-top:5px;font-variant-numeric:tabular-nums}
+.ms-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--line)}
+.ms .av{width:30px;height:30px;font-size:10px;border-width:2px}
+.ms-t{font-weight:500}
+.ms-s{font-size:var(--fs-cap);color:var(--muted);overflow-wrap:anywhere}
+
 @media (max-width:640px){
-  .wrap{padding:0 16px}
+  :root{--side:16px}
+  .rh-head{grid-template-columns:22px minmax(0,1fr)}.rh-meta{grid-column:2;text-align:left}.ms{grid-template-columns:6.5em 30px minmax(0,1fr)}.rh-list{margin-left:8px}
   .apptitle{font-size:1.7rem}
   .tl-axis,.tl-row{grid-template-columns:2.4em 110px minmax(0,1fr)}
   .thumb{display:none}
@@ -298,7 +332,7 @@ img.av{object-fit:cover;background:var(--line);padding:0}
 <script>
 // Full details: paste the address of your lookup server here (see SETUP.md), e.g. 'https://youtube-wrapped-lookup.yourname.workers.dev'.
 // Leave it empty for the Lite version only.
-window.WRAPPED_API = window.WRAPPED_API || 'https://youtube-wrapped-lookup.bclaudeacct.workers.dev';
+window.WRAPPED_API = window.WRAPPED_API || '';
 </script>
 <script>
 // Minimal zip reader: finds entries by name and inflates them with the browser's DecompressionStream.
@@ -523,6 +557,16 @@ const Core = (() => {
     ['Comedy & entertainment', /\b(comedy|funny|sketch|prank|reacts?|reaction|stand-?up|memes?|challenge|try not to laugh|skit|parody)\b/i],
     ['Pets & animals', /\b(dogs?|cats?|puppy|puppies|kittens?|pets?|animals?|wildlife|birds?)\b/i],
   ];
+  // Viewer type: adjective from the top interest + noun from the second; SHORT is used in the tagline.
+  const VIEWER = {
+    'Faith': ['Faithful', 'Believer', 'Faith'], 'News & politics': ['Well-Informed', 'News Junkie', 'News'], 'Gaming': ['Gaming', 'Gamer', 'Gaming'],
+    'Cooking & food': ['Kitchen', 'Home Cook', 'Cooking'], 'Beauty & fashion': ['Stylish', 'Trendsetter', 'Beauty'], 'Sports & fitness': ['Sporty', 'Athlete', 'Sports'],
+    'K-pop & Korean content': ['K-pop', 'K-pop Stan', 'K-pop'], 'Anime & animation': ['Anime-Loving', 'Otaku', 'Anime'], 'Movies & TV': ['Binge-Watching', 'Screen Buff', 'Movies and TV'],
+    'Podcasts & interviews': ['Podcast-Brained', 'Listener', 'Podcasts'], 'Learning & languages': ['Curious', 'Lifelong Learner', 'Learning'], 'Science & tech': ['Tech-Savvy', 'Tinkerer', 'Tech'],
+    'Home, DIY & crafts': ['Crafty', 'Maker', 'DIY'], 'Travel & vlogs': ['Globetrotting', 'Explorer', 'Travel vlogs'], 'Comedy & entertainment': ['Chronically Online', 'Comedy Fan', 'Comedy'],
+    'Pets & animals': ['Pet-Loving', 'Pet Person', 'Pets'], 'Cars': ['Gearhead', 'Car Nerd', 'Cars']
+  };
+  const fmt0 = n => Number(n).toLocaleString('en-US');
   const classifyText = text => { for (const [n, re] of INTERESTS) if (re.test(text)) return n; return null; };
 
   // Interests: each video from its title (+ tags when known) and channel name, then YouTube's category,
@@ -827,6 +871,130 @@ const Core = (() => {
       for (const m of monthly) m.hours = ev.filter(e => e.m === m.month).reduce((a, e) => a + (e.sec || 0), 0) / 3600;
     }
 
+    // ---------- rabbit holes ----------
+    // A search followed (within 10 minutes) by 5+ non-music videos with no break over 30 minutes, until the next search.
+    // Topic rule ("normal"): the hole's topic is the interest most of its videos share; the chain breaks where 3 off-topic
+    // videos come in a row and keeps its stretch with the most on-topic videos. "Everything else" counts neither way.
+    const nameOf = e => (e.key && P.display.get(e.key)) || cleanChan(e.ch) || '';
+    const WORD = /[\p{L}\p{N}]{3,}/gu;
+    const words = s => new Set(String(s || '').toLowerCase().match(WORD) || []);
+    const lower = t => { let lo = 0, hi = wt.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (wt[mid] < t) lo = mid + 1; else hi = mid; } return lo; };
+    const NEU = new Set(['Everything else', undefined, null]);
+    function topicCore(nm) {
+      const cnt = countBy(nm.filter(e => !NEU.has(e.interest)), e => e.interest);
+      const tm = topOf(cnt);
+      if (!tm) return [null, nm];
+      const main = tm[0], off = e => !NEU.has(e.interest) && e.interest !== main;
+      const segs = []; let cur = [], miss = [];
+      for (const e of nm) {
+        if (off(e)) { miss.push(e); if (miss.length >= 3) { if (cur.length) segs.push(cur); cur = []; } }
+        else { if (miss.length < 3) cur.push(...miss); miss = []; cur.push(e); }
+      }
+      if (miss.length < 3) cur.push(...miss);
+      if (cur.length) segs.push(cur);
+      const onTopic = g => g.filter(e => e.interest === main).length;
+      let best = segs.length ? segs.reduce((a, g) => onTopic(g) > onTopic(a) ? g : a) : [];
+      while (best.length && off(best[best.length - 1])) best = best.slice(0, -1);
+      while (best.length && off(best[0])) best = best.slice(1);
+      return [main, best];
+    }
+    const clock = t => t.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}).toLowerCase();
+    const hhmm = t => pad(t.getHours()) + ':' + pad(t.getMinutes());
+    let holes = [];
+    for (let k = 0; k < se.length; k++) {
+      const s = se[k], nxt = k + 1 < se.length ? se[k + 1].t : null;
+      let i = lower(+s.t);
+      if (i >= ev.length || ev[i].t - s.t > 600000) continue;
+      const run = [];
+      while (i < ev.length && (!nxt || ev[i].t < nxt)) { run.push(ev[i]); if (!(ev[i].gap <= 1800)) break; i++; }
+      const nm = run.filter(e => !e.music);
+      if (nm.length < 5) continue;
+      const [topic, best] = topicCore(nm);
+      if (best.length < 5) continue;
+      const qw = words(s.q);
+      const linked = run.slice(0, 3).some(e => [...words(e.title + ' ' + nameOf(e))].some(w => qw.has(w)));
+      const kept = run.slice(run.indexOf(best[0]), run.indexOf(best[best.length - 1]) + 1);
+      const chans = [];
+      for (const e of best) { const n = nameOf(e); if (n && !chans.includes(n)) chans.push(n); }
+      holes.push({query: s.q, norm: s.norm, linked, topic: topic || '', run: kept, nm: best, chans});
+    }
+    const holeCount = holes.length;
+    const trig = topOf(countBy(holes.filter(x => x.linked), x => x.norm));
+    const trigQuery = trig ? holes.find(x => x.norm === trig[0]).query : '';
+    holes.sort((a, b) => b.chans.length - a.chans.length || b.run.length - a.run.length);
+    holes = holes.slice(0, 40).map((x, r) => {
+      const steps = [];
+      for (let i = 0; i < x.run.length;) {
+        const e = x.run[i];
+        if (e.music) {
+          let j = i; while (j < x.run.length && x.run[j].music) j++;
+          const grp = x.run.slice(i, j), art = topOf(countBy(grp, nameOf));
+          steps.push({time: hhmm(e.t), music: true, count: grp.length, channel: art ? art[0] : '', title: grp.length + (grp.length > 1 ? ' songs: ' : ' song: ') + grp[0].title + (grp.length > 1 ? ' → ' + grp[grp.length - 1].title : ''), minutes: grp.reduce((a, g) => a + (g.sec || 0), 0) / 60, vid: e.vid});
+          i = j;
+        } else { steps.push({time: hhmm(e.t), music: false, channel: nameOf(e), title: e.title, minutes: (e.sec || 0) / 60, vid: e.vid}); i++; }
+      }
+      const a = x.run[0], b = x.run[x.run.length - 1];
+      return {rank: r + 1, query: x.query, fromSearch: x.linked, topic: x.topic, date: a.t, start: clock(a.t), end: clock(b.t), videos: x.nm.length, channels: x.chans.length,
+        firstTitle: x.nm[0].title, path: x.chans.slice(0, 2), more: Math.max(0, x.chans.length - 3), lastChannel: x.chans[x.chans.length - 1], steps};
+    });
+    const rabbit = {count: holeCount, trigger: trigQuery, triggerCount: trig ? trig[1] : 0, holes};
+
+    // ---------- milestones ----------
+    const ms = [];
+    const mdate = t => t.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+    const mAdd = (t, kind, title, sub, o = {}) => ms.push({t, when: o.when || mdate(t), time: o.noTime ? '' : clock(t), kind, title, sub, channel: o.channel || '', icon: o.icon || 'sparkle'});
+    const vidLine = e => e.title + ' · ' + nameOf(e);
+    if (ev.length) {
+      mAdd(ev[0].t, 'first', 'First video of the year', vidLine(ev[0]), {icon: 'sun'});
+      const fs = ev.find(e => e.music);
+      if (fs) mAdd(fs.t, 'first_song', 'First song of the year', vidLine(fs), {icon: 'music'});
+      const ta = artists[0], tap = ta && ev.find(e => e.key === ta.key);
+      if (tap) mAdd(tap.t, 'top_artist', 'First play from your top artist', tap.title + ' · ' + ta.channel, {channel: ta.channel, icon: 'heart'});
+      for (const n of [1000, 10000, 20000]) if (ev.length >= n) mAdd(ev[n - 1].t, 'plays', n.toLocaleString('en-US') + 'th play', vidLine(ev[n - 1]), {icon: 'play'});
+      if (P.enriched) {
+        let acc = 0, mi = 0; const marks = [100, 1000];
+        for (const e of ev) { acc += (e.sec || 0) / 3600; while (mi < marks.length && acc >= marks[mi]) { mAdd(e.t, 'hours', marks[mi].toLocaleString('en-US') + 'th hour', vidLine(e), {icon: 'hourglass'}); mi++; } }
+      }
+      if (best.n > 1) { const st = new Date(best.start + 'T12:00:00'), en = new Date(best.end + 'T12:00:00'); mAdd(st, 'streak', 'Longest streak', best.n + ' days in a row', {when: mdate(st) + ' → ' + mdate(en), noTime: true, icon: 'flame'}); }
+      if (P.enriched) {
+        const lv = ev.filter(e => e.dur && e.dur <= 12 * 3600).reduce((a, e) => !a || e.dur > a.dur ? e : a, null);   // skip 24/7 streams
+        if (lv) mAdd(lv.t, 'longest', 'Longest thing you played', lv.title + ' · ' + (lv.dur / 3600).toFixed(1) + ' hours', {icon: 'film'});
+      }
+      // future favorites (found this year, top 50) and new regulars (found this year, back on more than 20 days);
+      // skipped in the first year of history, when nearly every channel looks new
+      if (prevEv.length >= 3000) {
+        const days = new Map();
+        for (const e of ev) if (e.key) { let d = days.get(e.key); if (!d) days.set(e.key, d = new Set()); d.add(e.day); }
+        for (const list of [videos, artists]) list.forEach((c, i) => {
+          const f = P.firstSeen.get(c.key);
+          if (!f || f.getFullYear() !== year) return;
+          const fav = i < 50, nd = (days.get(c.key) || new Set()).size, reg = nd > 20;
+          if (!fav && !reg) return;
+          const bits = [];
+          if (fav) bits.push('became your #' + (i + 1) + (c.kind === 'Music' ? ' artist' : ' channel') + ' (' + fmt0(c.plays) + ' plays)');
+          if (reg) bits.push('came back on ' + nd + ' days' + (fav ? '' : ' (' + fmt0(c.plays) + ' plays)'));
+          mAdd(f, fav ? 'favorite' : 'regular', fav && reg ? 'Found a future favorite and a new regular' : fav ? 'Found a future favorite' : 'Found a new regular', c.channel + ' · ' + bits.join(' · '), {channel: c.channel, icon: 'star'});
+        });
+      }
+      const r0 = rewatched[0], fw = r0 && ev.find(e => e.vid === r0.vid);
+      if (fw) mAdd(fw.t, 'rewatch', 'Started your most-rewatched video', r0.title + ' · came back on ' + r0.days + ' days', {icon: 'repeat'});
+      const s0 = sessions[0];
+      if (s0) mAdd(s0.start, 'binge', 'Longest binge', (s0.mins >= 90 ? (s0.mins / 60).toFixed(1) + ' hours' : s0.mins + ' minutes') + ', ' + s0.plays + ' plays, starting with ' + s0.first, {icon: 'moon'});
+      const last = ev[ev.length - 1];
+      mAdd(last.t, 'last', last.t < new Date(year, 11, 31) ? 'Last video so far' : 'Last video of the year', vidLine(last), {icon: 'flag'});
+    }
+    ms.sort((a, b) => a.t - b.t);
+
+    // ---------- viewer type (year summary card) ----------
+    const ranked = interests.filter(i => i.interest !== 'Everything else');
+    const ia = ranked[0] && ranked[0].interest, ib = ranked[1] && ranked[1].interest;
+    const V = VIEWER;
+    const lc = s => /^[A-Z][a-z]/.test(s) && !/^K-pop/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
+    const vtype = ia && ib ? 'The ' + (V[ia] || [ia])[0] + ' ' + (V[ib] || [, ib])[1] : ia ? 'The ' + (V[ia] || [ia])[0] + ' Viewer' : musicPlays > ev.length / 2 ? 'The Music Lover' : 'The Curious Viewer';
+    const sa = ia ? (V[ia] || [, , ia])[2] : 'A bit of everything', sb = ib ? lc((V[ib] || [, , ib])[2]) : '';
+    let tagline = ib ? sa + ' by day, ' + sb + ' on repeat' : ia ? sa + ', all year' : 'A bit of everything';
+    if (ib && late / Math.max(1, ev.length) >= 0.2) tagline = sa + ' and ' + sb + ', mostly after midnight';
+
     return {
       full,
       year, plays: ev.length, uniqueVideos: new Set(ev.map(e => e.vid)).size, channels: chans.length, musicPlays, musicShare: musicPlays / Math.max(1, ev.length),
@@ -836,7 +1004,8 @@ const Core = (() => {
       searches, searchEras, searchTotal: se.length, searchUnique: sq.size, searchRepeated: searches.filter(r => r.times > 1).length, searchLedShare: se.length ? ledAll / se.length : 0,
       monthly,
       heat, daily, daysWatched: daily.size, daysTotal, streak: best, busiest, lateShare: late / Math.max(1, ev.length),
-      peakDay: wdCounts.indexOf(Math.max(...wdCounts)), peakHour: hrCounts.indexOf(Math.max(...hrCounts)), sessions
+      peakDay: wdCounts.indexOf(Math.max(...wdCounts)), peakHour: hrCounts.indexOf(Math.max(...hrCounts)), sessions,
+      rabbit, milestones: ms, viewer: {type: vtype, tagline, interest: ia || '', firstYear: year === P.years[0], newChannels: disc.filter(c => c.status === 'New this year').length}
     };
   }
 
@@ -848,7 +1017,7 @@ const Core = (() => {
 const Share = (() => {
   const W = 1080, POST = 1350, STORY = 1920;
   const INK = '#f4f4f2', MUTE = '#9c9c9c', BG = '#121212', CARD = '#1d1d1d';
-  const ACC = {channels: '#338ced', artists: '#f47230', searches: '#00b894', months: '#9887ef'};
+  const ACC = {channels: '#338ced', artists: '#f47230', searches: '#00b894', months: '#9887ef', summary: '#e84393'};
   const SANS = 'Helvetica Neue, Helvetica, Arial, sans-serif', SERIF = 'Georgia, Times New Roman, serif';
   const fmt = n => Number(n).toLocaleString('en-US');
 
@@ -873,6 +1042,88 @@ const Share = (() => {
 
   const loadImg = src => new Promise(res => { if (!src || !String(src).startsWith('data:image/')) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
   const hrsText = x => (x >= 100 ? fmt(Math.round(x)) : x.toFixed(1)) + ' hrs';
+
+  // Outline icons (24×24 paths), used on the page and on the summary card.
+  const ICON = {
+    sun: 'M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5',
+    music: 'M4 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M14 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M10 18V5l10-2v13',
+    heart: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
+    play: 'M7 4v16l13-8z',
+    flame: 'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 2 3-3z',
+    hourglass: 'M6 3h12M6 21h12M7 3c0 6 10 6 10 9s-10 3-10 9M17 3c0 6-10 6-10 9',
+    film: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4',
+    star: 'M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.3L12 17.3 6.5 20.4l1-6.3L3 9.7l6.2-.9z',
+    repeat: 'M4 12V9a3 3 0 0 1 3-3h12l-3-3M20 12v3a3 3 0 0 1-3 3H5l3 3',
+    moon: 'M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z',
+    flag: 'M5 21V4h11l-2 4 2 4H5',
+    tv: 'M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM16 3l-4 4-4-4',
+    sparkle: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
+    search: 'M4 11a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M20 20l-4-4',
+    chef: 'M7 13a4 4 0 1 1 2-7.5A4 4 0 0 1 17 6a4 4 0 0 1 0 7v6H7zM7 17h10',
+    clock: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M12 7v5l3 2',
+    chat: 'M4 5h16v11H9l-5 4z',
+    globe: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',
+    wrench: 'M14 7l3-3 3 3-3 3zM14 7L4 17l3 3 10-10',
+    news: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5',
+    yarn: 'M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M6 7c4 1 8 5 9 12M10 4.5c3 2 6 6 6.5 11M5 13c3-1 7 0 10 4M17.5 18.5L21 21',
+    game: 'M7 8h10a5 5 0 0 1 0 10c-1.6 0-2.6-1-3.4-2h-3.2c-.8 1-1.8 2-3.4 2A5 5 0 0 1 7 8zM8 11v4M6 13h4M15.5 12.5h.01M17.5 14.5h.01',
+    book: 'M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 5v16M20 19v2H6',
+    mic: 'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3',
+    paw: 'M8 12a2 2 0 1 0 0-4a2 2 0 0 0 0 4M16 12a2 2 0 1 0 0-4a2 2 0 0 0 0 4M5 16a2 2 0 1 0 0-4M19 16a2 2 0 1 0 0-4M12 14c-3 0-5 3-5 5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2c0-2-2-5-5-5z',
+    chev: 'M9 6l6 6-6 6'
+  };
+  const INT_ICON = {'Faith': 'heart', 'News & politics': 'news', 'Gaming': 'game', 'Cooking & food': 'chef', 'Beauty & fashion': 'sparkle', 'Sports & fitness': 'flame',
+    'K-pop & Korean content': 'music', 'Anime & animation': 'tv', 'Movies & TV': 'film', 'Podcasts & interviews': 'mic', 'Learning & languages': 'book',
+    'Science & tech': 'wrench', 'Home, DIY & crafts': 'yarn', 'Travel & vlogs': 'globe', 'Comedy & entertainment': 'play', 'Pets & animals': 'paw', 'Cars': 'wrench'};
+  const iconOf = n => INT_ICON[n] || 'sparkle';
+  function drawIcon(ctx, name, x, y, size, color) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(size / 24, size / 24);
+    ctx.lineWidth = 1.8; ctx.strokeStyle = color; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D(ICON[name] || ICON.sparkle));
+    ctx.restore();
+  }
+  const shortDay = k => new Date(k + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+  // Year summary: viewer type, hours (or days) and plays, top channel, top artist, top interest, streak, new channels.
+  async function drawSummary(canvas, Y, pics) {
+    const V = Y.viewer, F = Y.full;
+    const topI = Y.interests.find(i => i.interest !== 'Everything else');
+    const topC = F ? [...Y.videos].sort((a, b) => b.hours - a.hours)[0] : Y.videos[0], topA = Y.artists[0];
+    const [chImg, arImg] = await Promise.all([loadImg(topC && pics && pics.get(topC.channel)), loadImg(topA && pics && pics.get(topA.channel))]);
+    const ctx = canvas.getContext('2d'), acc = ACC.summary, H = canvas.height;
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = acc; ctx.fillRect(0, 0, W, 14);
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    ctx.fillStyle = MUTE; ctx.font = '500 30px ' + SANS; ctx.fillText('My YouTube Wrapped ' + Y.year, 72, 110);
+    drawIcon(ctx, iconOf(V.interest), 72, 165, 64, acc);
+    let size = 84; ctx.font = '400 ' + size + 'px ' + SERIF;
+    while (size > 44 && ctx.measureText(V.type).width > W - 72 - 165) { size -= 2; ctx.font = '400 ' + size + 'px ' + SERIF; }
+    ctx.fillStyle = INK; ctx.fillText(V.type, 165, 225);
+    ctx.fillStyle = MUTE; ctx.font = '400 32px ' + SANS; ctx.fillText(fit(ctx, V.tagline, W - 72 - 165), 165, 278);
+    const big = F ? [72, 'clock', fmt(Math.round(F.hours)), 'hours watched'] : [72, 'clock', fmt(Y.daysWatched), 'days with a play'];
+    [big, [560, 'play', fmt(Y.plays), 'plays']].forEach(([x, ic, num, lab]) => {
+      drawIcon(ctx, ic, x, 352, 46, ACC.channels);
+      ctx.fillStyle = INK; ctx.font = '400 84px ' + SERIF; ctx.fillText(num, x + 66, 410);
+      ctx.fillStyle = MUTE; ctx.font = '400 28px ' + SANS; ctx.fillText(lab, x + 66, 452);
+    });
+    ctx.fillStyle = '#2a2a2a'; ctx.fillRect(72, 505, W - 144, 2);
+    const s = Y.streak;
+    const rows = [
+      topC && {img: chImg, name: topC.channel, title: topC.channel, sub: 'top channel · ' + (F ? hrsText(topC.hours) : fmt(topC.plays) + ' plays')},
+      topA && {img: arImg, name: topA.channel, title: topA.channel, sub: 'top artist · ' + fmt(topA.plays) + ' plays'},
+      topI && {icon: iconOf(topI.interest), color: '#00b894', title: topI.interest, sub: 'top interest · ' + Math.round(topI.share * 100) + '% of videos'},
+      s && s.n > 0 && {icon: 'flame', color: '#e6a23c', title: fmt(s.n) + (s.n === 1 ? ' day' : ' days in a row'), sub: 'longest streak · ' + shortDay(s.start) + ' – ' + shortDay(s.end)},
+      {icon: 'sparkle', color: '#9887ef', title: fmt(V.newChannels) + ' new channels', sub: V.firstYear ? 'played 5+ times in your first year of history' : 'found this year · played 5+ times'}
+    ].filter(Boolean);
+    rows.forEach((r, i) => {
+      const y0 = 560 + i * 132, cx = 116, cy = y0 + 44, rad = 44;
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.closePath();
+      if (r.img) { ctx.clip(); ctx.drawImage(r.img, cx - rad, cy - rad, rad * 2, rad * 2); ctx.restore(); }
+      else if (r.icon) { ctx.globalAlpha = 0.16; ctx.fillStyle = r.color; ctx.fill(); ctx.restore(); drawIcon(ctx, r.icon, cx - 22, cy - 22, 44, r.color); }
+      else { ctx.fillStyle = `hsl(${hue(r.name)} 32% 34%)`; ctx.fill(); ctx.fillStyle = INK; ctx.font = '500 28px ' + SANS; ctx.textAlign = 'center'; ctx.fillText(initials(r.name), cx, cy + 10); ctx.textAlign = 'left'; ctx.restore(); }
+      ctx.fillStyle = INK; ctx.font = '500 40px ' + SANS; ctx.fillText(fit(ctx, r.title, W - 200 - 72), 196, y0 + 36);
+      ctx.fillStyle = MUTE; ctx.font = '400 28px ' + SANS; ctx.fillText(fit(ctx, r.sub, W - 200 - 72), 196, y0 + 78);
+    });
+  }
   async function drawTop(canvas, kind, year, rows, metric, pics) {
     const imgs = await Promise.all(rows.map(r => loadImg(pics && pics.get(r.channel))));
     const ctx = canvas.getContext('2d');
@@ -954,13 +1205,14 @@ const Share = (() => {
       {text: fmt(m.plays) + ' plays', weight: '400', color: MUTE}
     ], 'No plays');
   }
-  const KINDS = ['channels', 'artists', 'searches', 'months'];
-  const NAMES = {channels: 'Top 10 channels', artists: 'Top 10 artists', searches: 'Search eras', months: 'Monthly eras'};
+  const KINDS = ['summary', 'channels', 'artists', 'searches', 'months'];
+  const NAMES = {summary: 'Year summary', channels: 'Top 10 channels', artists: 'Top 10 artists', searches: 'Search eras', months: 'Monthly eras'};
   async function render(canvas, kind, Y, opts = {}) {
     canvas.width = W; canvas.height = kind === 'searches' || kind === 'months' ? STORY : POST;
     const metric = opts.metric === 'hours' ? 'hours' : 'plays';
     const top = list => (metric === 'hours' ? [...list].sort((a, b) => b.hours - a.hours) : list).slice(0, 10);
-    if (kind === 'channels') await drawTop(canvas, kind, Y.year, top(Y.videos), metric, opts.pics);
+    if (kind === 'summary') await drawSummary(canvas, Y, opts.pics);
+    else if (kind === 'channels') await drawTop(canvas, kind, Y.year, top(Y.videos), metric, opts.pics);
     else if (kind === 'artists') await drawTop(canvas, kind, Y.year, top(Y.artists), metric, opts.pics);
     else if (kind === 'searches') drawSearches(canvas, Y.year, Y.searchEras);
     else drawMonths(canvas, Y.year, Y.monthly);
@@ -978,7 +1230,7 @@ const Share = (() => {
     a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
-  return {render, save, KINDS, NAMES, initials, hue};
+  return {render, save, KINDS, NAMES, initials, hue, ICON, iconOf};
 })();
 
 // Page: upload, then draw the Wrapped. All data stays in this tab.
@@ -1011,7 +1263,7 @@ const Share = (() => {
   };
 
   // ---------- upload ----------
-  const S = {P: null, year: null, view: 'year', section: 'core', cache: new Map(), page: {}, kind: 'Videos', mkind: 'Videos', dkind: 'Videos', status: 'all', ckind: 'Videos', share: 'channels', rank: 'plays', fkind: 'Videos', lkind: 'Videos', metric: {channels: 'hours', artists: 'plays'}, enriching: null};
+  const S = {P: null, year: null, view: 'year', section: 'core', cache: new Map(), page: {}, kind: 'Videos', mkind: 'Videos', dkind: 'Videos', status: 'all', ckind: 'Videos', share: 'summary', rank: 'plays', rhOpen: new Set(), fkind: 'Videos', lkind: 'Videos', metric: {channels: 'hours', artists: 'plays'}, enriching: null};
   const API = String(window.WRAPPED_API || '').trim().replace(/\/+$/, '');
   const statusEl = $('#upload-status');
   function say(msg, bad) { statusEl.textContent = msg; statusEl.classList.toggle('bad', !!bad); }
@@ -1093,7 +1345,7 @@ const Share = (() => {
     const note = yearNote(y);
     const body = {core, discovery, searches, timelines, habits, share}[S.section](y);
     main.replaceChildren(...[S.section === 'share' ? null : detailsBanner(), note, body].filter(Boolean));
-    if (S.section === 'share') requestAnimationFrame(sizeShare);
+    if (S.section === 'share') requestAnimationFrame(() => { sizeShare(); const bar = $('.sharebar'); if (bar && bar.getBoundingClientRect().top > 8) bar.scrollIntoView({block: 'start', behavior: 'smooth'}); });
   }
   function yearNote(y) {
     const bits = [];
@@ -1124,6 +1376,12 @@ const Share = (() => {
     return h('div', {class: 'av', style: `background:hsl(${Share.hue(name)} 32% 34%);${ring ? 'border-color:' + ring : ''}`, 'aria-hidden': 'true'}, Share.initials(name));
   };
   const hrs = x => x >= 100 ? fmt(Math.round(x)) : x.toFixed(1);
+  function icon(name, size) {
+    const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg');
+    for (const [k, v] of Object.entries({viewBox: '0 0 24 24', width: size || 16, height: size || 16, 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'})) sv.setAttribute(k, v);
+    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', Share.ICON[name] || Share.ICON.sparkle); sv.append(p);
+    return sv;
+  }
 
   // ---------- full details: ask the lookup server about the video IDs ----------
   function detailsBanner() {
@@ -1307,7 +1565,7 @@ const Share = (() => {
       sec('Top channels', 'Point at a picture (or tap it) for plays and interest. The number is the rank, and the ring color is the channel’s main interest.',
         controls(seg('Which channels', 'kind', [['Videos', 'Videos'], ['Music', 'Music'], ['all', 'All']]), F ? seg('Rank by', 'rank', [['plays', 'Plays'], ['hours', 'Hours']]) : null),
         h('div', {class: 'card'}, gridEl, legend, pager('kind', list.length, per))),
-      sec('Top interests', F ? 'Everything except music, grouped by title, tags, channel and YouTube’s category.' : 'Everything except music, sorted by title and channel name. It’s a best guess: add details above for YouTube’s own categories.',
+      sec('Top interests', F ? 'Everything except music, grouped by what it’s about.' : 'Everything except music, sorted by title and channel name. It’s a best guess: add details above for YouTube’s own categories.',
         h('div', {class: 'card'}, intBars, pager('int', ints.length, 10))),
       F ? sec('Topics', 'YouTube’s own topic labels, as a share of your plays. A video can carry several.', topicCards) : null,
       sec('Most rewatched (not songs)', 'Videos you came back to on different days, ranked by how many days.',
@@ -1338,7 +1596,7 @@ const Share = (() => {
           {label: 'First seen', w: '8em', get: c => fdate(c.firstSeen)},
           {label: 'Plays', num: true, w: '5em', get: c => fmt(c.plays)},
           {label: 'Months', w: '11em', get: strip}], shown), pager('disc', list.length, 10))),
-      sec('Ride or die', 'Channels you played in every month' + (y.rideOrDie.length ? '' : ' — none this year'),
+      sec('Ride or die', y.rideOrDie.length ? 'Channels you played in every month, most played first' : 'Channels you played in every month — none this year',
         h('div', {class: 'rod'}, y.rideOrDie.slice(0, 24).map(c => h('div', {class: 'card rod-item'}, avatar(c.channel, colorOf(c.interest)), h('div', null, h('div', {class: 'chan-name'}, c.channel), h('div', {class: 'muted small'}, fmt(c.plays) + ' plays'))))))
     ];
     if (y.movers) {
@@ -1388,7 +1646,50 @@ const Share = (() => {
           {label: 'What you watched next', get: r => r.next || '—'}], shown), pager('srch', y.searches.length, 10))),
       sec('Search eras', 'Your top 5 searches each month',
         h('div', {class: 'eras'}, y.searchEras.map(m => h('div', {class: 'card era'}, h('div', {class: 'era-head'}, h('b', null, Core.MONTHS_LONG[m.month]), h('span', {class: 'muted small'}, fmt(m.total) + ' searches')),
-          m.top.map((q, i) => h('div', {class: 'era-line' + (i ? ' muted' : '')}, q.query, h('span', {class: 'muted small'}, ' ×' + q.n))))))));
+          m.top.map((q, i) => h('div', {class: 'era-line' + (i ? ' muted' : '')}, q.query, h('span', {class: 'muted small'}, ' ×' + q.n))))))),
+      rabbitHoles(y));
+  }
+
+  // ---------- Rabbit holes ----------
+  function rabbitHoles(y) {
+    const R = y.rabbit, F = y.full;
+    const lede = R.count ? h('p', {class: 'lede'}, 'In ', y.year, ', ', h('b', null, fmt(R.count)), ' searches turned into a run of 5+ videos.',
+      R.trigger ? [' Your usual way in was “', h('b', null, R.trigger), '”, which started ', h('b', null, fmt(R.triggerCount)), ' of them.'] : null) : null;
+    const shown = pageOf('rh', R.holes, 10);
+    const rows = shown.map(x => {
+      const k = y.year + ':' + x.rank, open = S.rhOpen.has(k);
+      const chain = h('div', {class: 'rh-chain'},
+        x.fromSearch && x.query ? [h('span', {class: 'rh-q'}, icon('search', 13), ' ' + x.query), icon('chev', 13)] : h('span', {class: 'rh-p'}, x.firstTitle),
+        x.path.map(n => h('span', {class: 'rh-p'}, n)),
+        x.more > 0 ? h('span', {class: 'muted'}, '+' + fmt(x.more) + ' channels') : null,
+        icon('chev', 13), h('span', {class: 'rh-p'}, x.lastChannel));
+      const when = x.date.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+      const meta = h('div', {class: 'rh-meta'}, h('div', null, (x.topic ? x.topic + ' · ' : '') + when + ' · ' + x.start + '–' + x.end), h('div', null, fmt(x.videos) + ' videos · ' + fmt(x.channels) + ' channels'));
+      const head = h('button', {type: 'button', class: 'rh-head', 'aria-expanded': String(open), onclick: () => { if (S.rhOpen.has(k)) S.rhOpen.delete(k); else S.rhOpen.add(k); draw(); }},
+        h('span', {class: 'rh-chev'}, icon('chev', 16)), chain, meta);
+      const list = open ? h('div', {class: 'rh-list', role: 'list'}, x.steps.map(st => st.music
+        ? h('div', {class: 'rh-v music', role: 'listitem'}, h('span', {class: 'muted'}, st.time), avatar(st.channel),
+            h('div', {class: 'tt'}, h('span', {class: 'rh-mus'}, icon('music', 13), ' Detour into music: '), st.title + ' · ' + st.channel, F ? h('span', {class: 'muted'}, ' · ' + Math.round(st.minutes) + ' min') : null))
+        : h('div', {class: 'rh-v', role: 'listitem'}, h('span', {class: 'muted'}, st.time), avatar(st.channel),
+            h('div', {class: 'tt'}, ytLink(st.vid, st.title), h('span', {class: 'muted'}, ' · ' + st.channel))))) : null;
+      return h('div', {class: 'rh'}, head, list);
+    });
+    return sec('Rabbit holes', 'Searches that turned into 5+ videos in a row with no break over 30 minutes, ranked by how many channels they wandered through. Each hole keeps the stretch that stayed on one topic: it ends where three off-topic videos come in a row. Click one to see the whole chain.',
+      lede, h('div', {class: 'card'}, rows.length ? h('div', {class: 'rhs'}, rows) : h('p', {class: 'muted'}, 'No rabbit holes this year.'), R.holes.length > 10 ? pager('rh', R.holes.length, 10) : null));
+  }
+
+  // ---------- Milestones ----------
+  const MS_COLOR = {first: '#e6a23c', first_song: '#f47230', top_artist: '#e84393', plays: '#338ced', hours: '#00b894', streak: '#e6a23c',
+    longest: '#9887ef', favorite: '#338ced', regular: '#00b894', rewatch: '#9887ef', binge: '#e84393', last: 'var(--muted)'};
+  function milestones(y) {
+    if (!y.milestones.length) return null;
+    return sec('Milestones', 'Your year’s firsts, counts and finds. A future favorite is a channel you first watched this year that ended up in your top 50; a new regular is one you came back to on more than 20 different days.',
+      h('div', {class: 'card'}, h('div', {class: 'mslist', role: 'list'}, y.milestones.map(m => {
+        const col = MS_COLOR[m.kind] || 'var(--muted)';
+        const lead = m.channel ? avatar(m.channel, col) : h('span', {class: 'ms-ic', style: 'color:' + col}, icon(m.icon, 15));
+        return h('div', {class: 'ms', role: 'listitem'}, h('div', {class: 'ms-d'}, m.when + (m.time ? ', ' + m.time : '')), lead,
+          h('div', null, h('div', {class: 'ms-t'}, m.title), h('div', {class: 'ms-s'}, m.sub)));
+      }))));
   }
 
   // ---------- Timelines ----------
@@ -1397,13 +1698,14 @@ const Share = (() => {
     const yearStart = new Date(y.year, 0, 1), yearLen = (new Date(y.year + 1, 0, 1) - yearStart) / 86400000;
     const shown = pageOf('tl', y.rewatched, 10);
     return h('div', {class: 'panel'},
-      sec('Monthly eras', 'Each month’s biggest interest (a best guess from titles), top channel and top artist. The bar shows how much you watched.',
+      sec('Monthly eras', 'Each month’s biggest interest (share of that month’s non-music plays' + (y.full ? '' : ', a best guess from titles') + '), top channel and top artist. The bar shows how much you watched that month.',
         h('div', {class: 'eras'}, y.monthly.map(m => h('div', {class: 'card era'},
           h('div', {class: 'era-head'}, h('b', null, Core.MONTHS_LONG[m.month]), h('span', {class: 'muted small'}, fmt(m.plays) + ' plays')),
           h('div', {class: 'meter'}, h('div', {style: `width:${(m.plays / maxPlays * 100).toFixed(1)}%;background:${colorOf(m.interest || 'Everything else')}`})),
           h('div', {class: 'era-line'}, h('b', null, m.interest || 'A bit of everything'), m.interest ? h('span', {class: 'muted small'}, ' ' + pct(m.interestShare) + ' of non-music') : null),
           h('div', {class: 'era-line muted'}, '▶ ', m.channel || '—'),
           h('div', {class: 'era-line muted'}, '♪ ', m.artist || '—'))))),
+      milestones(y),
       sec('Rewatch timelines', 'Each dot is a day you watched the video. Point at one to see the date.',
         h('div', {class: 'card'},
           h('div', {class: 'tl-axis', 'aria-hidden': 'true'}, h('span'), h('span'), h('div', {class: 'months'}, Core.MONTHS.map(m => h('span', null, m)))),
