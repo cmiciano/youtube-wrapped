@@ -60,8 +60,31 @@ button{font:inherit;color:inherit}
 .private p{margin:0}
 .howto,.about{margin:30px 0}
 .howto h2,.about h2{font-size:var(--fs-head);font-weight:500;margin:0 0 10px}
-.howto ol{padding-left:22px;margin:0;line-height:1.6}
-.howto li{margin:5px 0}
+.steps{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--gap-md)}
+.step{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}
+.step p{margin:0;line-height:1.5}
+.step-n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--fg);color:var(--bg);font-size:11px;font-weight:600;margin-right:6px;vertical-align:1px}
+.gx{width:100%;height:auto;display:block;border-radius:8px;background:var(--bg);font-family:var(--sans)}
+.gx text{font-size:10.5px}
+.gx-panel{fill:var(--panel);stroke:var(--line)}
+.gx-dot{fill:var(--line)}
+.gx-line{stroke:var(--line)}
+.gx-text{fill:var(--fg)}.gx-b{font-weight:600}
+.gx-muted{fill:var(--muted)}
+.gx-acc{fill:#338ced;font-weight:600}
+.gx-acc-s{fill:none;stroke:#338ced;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gx-box,.gx-box2{fill:none;stroke:var(--muted);stroke-width:1.2}
+.gx-on{fill:#338ced}
+.gx-tick{fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gx-ring{fill:none;stroke:#f47230;stroke-width:2;stroke-dasharray:4 3}
+.gx-cursor{fill:var(--fg);stroke:var(--bg);stroke-width:1}
+.gx-btn{fill:#338ced}.gx-btntext{fill:#fff;font-weight:600}
+.gx-chip{fill:none;stroke:var(--muted)}
+.gx-chev,.gx-env{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.gx-arrow{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.gx-drop{fill:none;stroke:#338ced;stroke-width:1.5;stroke-dasharray:4 3}
+.example{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 18px}
+.example .ghost{font-size:var(--fs);padding:7px 14px}
 .about ul{padding-left:20px;margin:0;color:var(--muted)}
 .about li{margin:5px 0}
 .foot{padding:40px var(--side) 60px}
@@ -227,6 +250,31 @@ img.av{object-fit:cover;background:var(--line);padding:0}
 .saveicon:hover{background:var(--muted);color:var(--bg)}
 .saveicon:disabled{opacity:.5;cursor:default}
 
+.recaps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--gap-md)}
+.recap{border-top-width:4px;display:flex;flex-direction:column;gap:4px}
+.recap .hd{display:flex;align-items:center;gap:10px}
+.recap .av{width:38px;height:38px;font-size:12px;border-width:0}
+.recap .yr{font-family:var(--serif);font-size:1.7rem;line-height:1.1}
+.recap .ln{font-size:var(--fs-cap)}
+
+.chart{display:block;max-width:100%}
+.chart .gridline{stroke:var(--line)}
+.chart .axis{fill:var(--muted);font-size:11px}
+.chart .axis.lg{fill:var(--fg);font-size:12px;cursor:default}
+.legend.sq i{border:0;border-radius:2px}
+.tip{position:absolute;z-index:3;pointer-events:none;background:var(--popover);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:var(--r);padding:6px 10px;font-size:var(--fs-cap);white-space:nowrap}
+.tip span{color:var(--muted)}
+.srow{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;align-items:center;margin:5px 0}
+.sbar{display:flex;gap:2px;height:22px;border-radius:4px;overflow:hidden;background:var(--line)}
+.sbar div{height:100%}
+.phead,.prow{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:12px}
+.prow{align-items:end;padding:6px 0;border-bottom:1px solid var(--line);min-height:44px}
+.prow:last-child{border-bottom:0}
+.pbars,.pyears{display:grid;gap:6px;align-items:end}
+.pbars{height:36px}
+.pbars div{border-radius:3px 3px 0 0}
+.pyears{font-size:var(--fs-cap);color:var(--muted);text-align:center}
+
 /* rabbit holes */
 .rhs{display:flex;flex-direction:column}
 .rh{border-bottom:1px solid var(--line)}
@@ -292,6 +340,10 @@ img.av{object-fit:cover;background:var(--line);padding:0}
     <span class="muted">or click to choose it. You can also add the <b>watch-history</b> and <b>search-history</b> files on their own (.json or .html).</span>
   </label>
   <p id="upload-status" class="status" role="status" aria-live="polite"></p>
+  <div class="example">
+    <button type="button" id="example" class="ghost">Try it with example data</button>
+    <span class="muted small">No export yet? Look around with a sample: a random 20% of the days in one real history, 2023–2026, without searches.</span>
+  </div>
 
   <div class="private">
     <span aria-hidden="true">🔒</span>
@@ -300,14 +352,8 @@ img.av{object-fit:cover;background:var(--line);padding:0}
 
   <section class="howto">
     <h2>How to get your file (about 5 minutes, plus Google’s wait)</h2>
-    <ol>
-      <li>Go to <a href="https://takeout.google.com" target="_blank" rel="noopener">takeout.google.com</a> and sign in with the account you watch YouTube on.</li>
-      <li>Click <b>Deselect all</b> near the top, then scroll down and tick <b>YouTube and YouTube Music</b>.</li>
-      <li>Click <b>All YouTube data included</b>, choose <b>Deselect all</b>, tick only <b>history</b>, then <b>OK</b>.</li>
-      <li><i>Optional but recommended:</i> click <b>Multiple formats</b> and set <b>History</b> to <b>JSON</b>. HTML works too, but JSON is more reliable if your Google account isn’t in English.</li>
-      <li>Scroll to the bottom, click <b>Next step</b>, keep “Send download link via email”, and click <b>Create export</b>.</li>
-      <li>When Google emails you (usually a few minutes, sometimes hours), download the zip and drop it above. No need to unzip it.</li>
-    </ol>
+    <p class="muted small">Simplified pictures of each step. Google’s pages may look a little different.</p>
+    <ol class="steps"><li class="step"><svg class="gx" viewBox="0 0 280 150" role="img" aria-label="Takeout page with the Deselect all link highlighted"><rect class="gx-panel" x="8" y="8" width="264" height="134" rx="10"/><circle class="gx-dot" cx="22" cy="21" r="3"/><circle class="gx-dot" cx="32" cy="21" r="3"/><circle class="gx-dot" cx="42" cy="21" r="3"/><text class="gx-muted" x="56" y="25">takeout.google.com</text><line class="gx-line" x1="8" y1="32" x2="272" y2="32"/><text class="gx-text gx-b" x="24" y="52">Select data to include</text><text class="gx-acc" x="24" y="72">Deselect all</text><rect class="gx-ring" x="18" y="59" width="76" height="19" rx="7"/><path class="gx-cursor" d="M96 74l0 16 4.5-4 3 7 3-1.3-3-6.8 6 0z"/><rect class="gx-box" x="24" y="88" width="12" height="12" rx="3"/><text class="gx-muted" x="44" y="98">Access log activity</text><rect class="gx-box" x="24" y="106" width="12" height="12" rx="3"/><text class="gx-muted" x="44" y="116">Calendar</text><rect class="gx-box" x="24" y="124" width="12" height="12" rx="3"/><text class="gx-muted" x="44" y="134">Chrome</text></svg><p><span class="step-n">1</span>Go to <a href="https://takeout.google.com" target="_blank" rel="noopener">takeout.google.com</a>, sign in, and click <b>Deselect all</b>.</p></li><li class="step"><svg class="gx" viewBox="0 0 280 150" role="img" aria-label="List of products with YouTube and YouTube Music ticked"><rect class="gx-panel" x="8" y="8" width="264" height="134" rx="10"/><circle class="gx-dot" cx="22" cy="21" r="3"/><circle class="gx-dot" cx="32" cy="21" r="3"/><circle class="gx-dot" cx="42" cy="21" r="3"/><text class="gx-muted" x="56" y="25">takeout.google.com</text><line class="gx-line" x1="8" y1="32" x2="272" y2="32"/><rect class="gx-box" x="24" y="46" width="12" height="12" rx="3"/><text class="gx-muted" x="44" y="56">Voice and Audio Activity</text><rect class="gx-box" x="24" y="68" width="12" height="12" rx="3"/><text class="gx-muted" x="44" y="78">Workspace</text><rect class="gx-on" x="24" y="92" width="12" height="12" rx="3"/><path class="gx-tick" d="M27 98.5l2.5 2.5 4-5"/><text class="gx-text gx-b" x="44" y="102">YouTube and YouTube Music</text><rect class="gx-ring" x="16" y="85" width="196" height="26" rx="7"/><path class="gx-cursor" d="M200 104l0 16 4.5-4 3 7 3-1.3-3-6.8 6 0z"/><rect class="gx-box" x="24" y="118" width="12" height="12" rx="3"/><text class="gx-muted" x="44" y="128">Your activity</text></svg><p><span class="step-n">2</span>Scroll down and tick <b>YouTube and YouTube Music</b>.</p></li><li class="step"><svg class="gx" viewBox="0 0 280 150" role="img" aria-label="Options box with only history ticked and an OK button"><rect class="gx-panel" x="8" y="8" width="264" height="134" rx="10"/><circle class="gx-dot" cx="22" cy="21" r="3"/><circle class="gx-dot" cx="32" cy="21" r="3"/><circle class="gx-dot" cx="42" cy="21" r="3"/><text class="gx-muted" x="56" y="25">YouTube data</text><line class="gx-line" x1="8" y1="32" x2="272" y2="32"/><text class="gx-text gx-b" x="24" y="50">Content options</text><rect class="gx-box" x="24" y="60" width="12" height="12" rx="3"/><text class="gx-muted" x="44" y="70">channels</text><rect class="gx-on" x="24" y="78" width="12" height="12" rx="3"/><path class="gx-tick" d="M27 84.5l2.5 2.5 4-5"/><text class="gx-text gx-b" x="44" y="88">history</text><rect class="gx-ring" x="16" y="72" width="90" height="24" rx="7"/><rect class="gx-box" x="24" y="98" width="12" height="12" rx="3"/><text class="gx-muted" x="44" y="108">playlists</text><rect class="gx-box" x="24" y="116" width="12" height="12" rx="3"/><text class="gx-muted" x="44" y="126">subscriptions</text><rect class="gx-btn" x="206" y="112" width="52" height="22" rx="6"/><text class="gx-btntext" x="232" y="127" text-anchor="middle">OK</text><path class="gx-cursor" d="M240 126l0 16 4.5-4 3 7 3-1.3-3-6.8 6 0z"/></svg><p><span class="step-n">3</span>Click <b>All YouTube data included</b>, choose <b>Deselect all</b>, tick only <b>history</b>, then <b>OK</b>.</p></li><li class="step"><svg class="gx" viewBox="0 0 280 150" role="img" aria-label="Format picker with History set to JSON"><rect class="gx-panel" x="8" y="8" width="264" height="134" rx="10"/><circle class="gx-dot" cx="22" cy="21" r="3"/><circle class="gx-dot" cx="32" cy="21" r="3"/><circle class="gx-dot" cx="42" cy="21" r="3"/><text class="gx-muted" x="56" y="25">YouTube data</text><line class="gx-line" x1="8" y1="32" x2="272" y2="32"/><rect class="gx-chip" x="24" y="44" width="116" height="22" rx="11"/><text class="gx-text" x="82" y="59" text-anchor="middle">Multiple formats</text><text class="gx-muted" x="24" y="90">History</text><rect class="gx-box2" x="120" y="76" width="130" height="22" rx="6"/><text class="gx-text gx-b" x="132" y="91">JSON</text><path class="gx-chev" d="M234 84l4 4 4-4"/><rect class="gx-ring" x="114" y="71" width="142" height="32" rx="7"/><path class="gx-cursor" d="M236 94l0 16 4.5-4 3 7 3-1.3-3-6.8 6 0z"/><text class="gx-muted" x="24" y="126">Optional: HTML works too</text></svg><p><span class="step-n">4</span><i>Optional but recommended:</i> click <b>Multiple formats</b> and set <b>History</b> to <b>JSON</b>.</p></li><li class="step"><svg class="gx" viewBox="0 0 280 150" role="img" aria-label="Final step with the Create export button highlighted"><rect class="gx-panel" x="8" y="8" width="264" height="134" rx="10"/><circle class="gx-dot" cx="22" cy="21" r="3"/><circle class="gx-dot" cx="32" cy="21" r="3"/><circle class="gx-dot" cx="42" cy="21" r="3"/><text class="gx-muted" x="56" y="25">takeout.google.com</text><line class="gx-line" x1="8" y1="32" x2="272" y2="32"/><text class="gx-text gx-b" x="24" y="52">Choose file type, frequency &amp; destination</text><text class="gx-muted" x="24" y="74">Send download link via email</text><text class="gx-muted" x="24" y="92">Export once · .zip</text><rect class="gx-btn" x="150" y="106" width="108" height="26" rx="7"/><text class="gx-btntext" x="204" y="123" text-anchor="middle">Create export</text><rect class="gx-ring" x="145" y="101" width="118" height="36" rx="7"/><path class="gx-cursor" d="M240 124l0 16 4.5-4 3 7 3-1.3-3-6.8 6 0z"/></svg><p><span class="step-n">5</span>Click <b>Next step</b>, keep “Send download link via email”, and click <b>Create export</b>.</p></li><li class="step"><svg class="gx" viewBox="0 0 280 150" role="img" aria-label="Email from Google, the zip download, and dropping it on this page"><rect class="gx-panel" x="8" y="22" width="92" height="64" rx="8"/><path class="gx-env" d="M16 30l38 28 38-28"/><text class="gx-muted" x="54" y="104" text-anchor="middle">Email from Google</text><path class="gx-arrow" d="M108 54h28m-6-6 6 6-6 6"/><rect class="gx-panel" x="144" y="20" width="56" height="70" rx="6"/><text class="gx-text gx-b" x="172" y="60" text-anchor="middle">.zip</text><text class="gx-muted" x="172" y="104" text-anchor="middle">Download</text><path class="gx-arrow" d="M206 54h20m-6-6 6 6-6 6"/><rect class="gx-drop" x="232" y="22" width="40" height="64" rx="8"/><path class="gx-acc-s" d="M252 64V42m-7 7 7-7 7 7"/><text class="gx-muted" x="252" y="104" text-anchor="middle">Drop here</text><text class="gx-muted" x="140" y="134" text-anchor="middle">Usually minutes, sometimes hours</text></svg><p><span class="step-n">6</span>When Google emails you, download the zip and drop it above. No need to unzip it.</p></li></ol>
   </section>
 
   <section class="about">
@@ -332,7 +378,7 @@ img.av{object-fit:cover;background:var(--line);padding:0}
 <script>
 // Full details: paste the address of your lookup server here (see SETUP.md), e.g. 'https://youtube-wrapped-lookup.yourname.workers.dev'.
 // Leave it empty for the Lite version only.
-window.WRAPPED_API = window.WRAPPED_API || 'https://youtube-wrapped-lookup.bclaudeacct.workers.dev';
+window.WRAPPED_API = window.WRAPPED_API || '';
 </script>
 <script>
 // Minimal zip reader: finds entries by name and inflates them with the browser's DecompressionStream.
@@ -935,6 +981,7 @@ const Core = (() => {
       }
       const a = x.run[0], b = x.run[x.run.length - 1];
       return {rank: r + 1, query: x.query, fromSearch: x.linked, topic: x.topic, date: a.t, start: clock(a.t), end: clock(b.t), videos: x.nm.length, channels: x.chans.length,
+        hours: P.enriched ? x.run.reduce((t, e) => t + (e.sec || 0), 0) / 3600 : (b.t - a.t) / 3600000, hoursEst: !P.enriched,
         firstTitle: x.nm[0].title, path: x.chans.slice(0, 2), more: Math.max(0, x.chans.length - 3), lastChannel: x.chans[x.chans.length - 1], steps};
     });
     const rabbit = {count: holeCount, trigger: trigQuery, triggerCount: trig ? trig[1] : 0, holes};
@@ -1263,7 +1310,7 @@ const Share = (() => {
   };
 
   // ---------- upload ----------
-  const S = {P: null, year: null, view: 'year', section: 'core', cache: new Map(), page: {}, kind: 'Videos', mkind: 'Videos', dkind: 'Videos', status: 'all', ckind: 'Videos', share: 'summary', rank: 'plays', rhOpen: new Set(), fkind: 'Videos', lkind: 'Videos', metric: {channels: 'hours', artists: 'plays'}, enriching: null};
+  const S = {P: null, year: null, view: 'year', section: 'core', cache: new Map(), page: {}, kind: 'Videos', mkind: 'Videos', dkind: 'Videos', status: 'all', ckind: 'Videos', bkind: 'Videos', pkind: 'Videos', share: 'summary', rank: 'plays', rhOpen: new Set(), fkind: 'Videos', lkind: 'Videos', metric: {channels: 'hours', artists: 'plays'}, enriching: null};
   const API = String(window.WRAPPED_API || '').trim().replace(/\/+$/, '');
   const statusEl = $('#upload-status');
   function say(msg, bad) { statusEl.textContent = msg; statusEl.classList.toggle('bad', !!bad); }
@@ -1303,6 +1350,27 @@ const Share = (() => {
       say(msg, true);
     }
   }
+  // Example data: a sample of one real history with details and pictures already filled in (example-data.json next to this page).
+  $('#example').addEventListener('click', async () => {
+    const btn = $('#example'); btn.disabled = true;
+    say('Loading the example…');
+    try {
+      const r = await fetch('example-data.json');
+      if (!r.ok) throw new Error('missing');
+      const d = await r.json();
+      const watch = d.watch.map(([t, vid, title, ch, chId, ytm]) => ({t: new Date(t), vid, title, ch, chId, ytm: !!ytm}));
+      const P = Core.prepare({watch, search: []});
+      Core.enrich(P, new Map(Object.entries(d.details)));
+      P.avatarByName = new Map();
+      for (const [k, id] of P.chanIds) if (d.avatars[id]) P.avatarByName.set(P.display.get(k), d.avatars[id]);
+      P.example = true;
+      say(''); S.metric = {channels: 'hours', artists: 'plays'};
+      start(P);
+    } catch (err) {
+      say(location.protocol === 'file:' ? 'The example only loads when this page is on a website (it reads example-data.json next to it).' : 'The example couldn’t be loaded. Try again, or use your own Takeout file.', true);
+    }
+    btn.disabled = false;
+  });
   const drop = $('#drop');
   $('#file').addEventListener('change', e => readFiles(e.target.files));
   ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
@@ -1376,6 +1444,19 @@ const Share = (() => {
     return h('div', {class: 'av', style: `background:hsl(${Share.hue(name)} 32% 34%);${ring ? 'border-color:' + ring : ''}`, 'aria-hidden': 'true'}, Share.initials(name));
   };
   const hrs = x => x >= 100 ? fmt(Math.round(x)) : x.toFixed(1);
+  function tipper(host) {
+    const t = h('div', {class: 'tip', hidden: true}); host.append(t);
+    return {
+      show(target, a, b) {
+        t.replaceChildren(h('b', null, a), ' ', h('span', null, b)); t.hidden = false;
+        const hb = host.getBoundingClientRect(), r = target.getBoundingClientRect();
+        let x = r.left - hb.left + r.width / 2 - t.offsetWidth / 2; x = Math.max(0, Math.min(x, hb.width - t.offsetWidth));
+        let yy = r.top - hb.top - t.offsetHeight - 6; if (yy < 0) yy = r.bottom - hb.top + 6;
+        t.style.left = x + 'px'; t.style.top = yy + 'px';
+      },
+      hide() { t.hidden = true; }
+    };
+  }
   function icon(name, size) {
     const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg');
     for (const [k, v] of Object.entries({viewBox: '0 0 24 24', width: size || 16, height: size || 16, 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'})) sv.setAttribute(k, v);
@@ -1386,6 +1467,7 @@ const Share = (() => {
   // ---------- full details: ask the lookup server about the video IDs ----------
   function detailsBanner() {
     if (!S.P) return null;
+    if (S.P.example) return h('p', {class: 'note'}, 'You’re looking at example data: a random 20% of the days in one real history, with no searches. Click Start over to use your own.');
     if (S.P.enriched && !S.enriching) {
       const c = S.P.coverage, partial = S.P.lookupNote;
       if (partial && API) return h('div', {class: 'card banner'}, h('div', {class: 'banner-text'}, h('b', null, `Full details added for ${pct(c)} of your plays`), h('div', {class: 'muted small'}, partial)),
@@ -1627,7 +1709,7 @@ const Share = (() => {
 
   // ---------- Searches ----------
   function searches(y) {
-    if (!y.searchTotal) return h('div', {class: 'panel'}, h('p', {class: 'lede'}, 'No searches found for ' + y.year + '. If you have one, add your search-history file too (it’s in the same Takeout folder).'));
+    if (!y.searchTotal) return h('div', {class: 'panel'}, h('p', {class: 'lede'}, S.P.example ? 'The example data leaves out searches. With your own Takeout, this tab shows your most-repeated searches, search eras and rabbit holes.' : 'No searches found for ' + y.year + '. If you have one, add your search-history file too (it’s in the same Takeout folder).'));
     const top = y.searches[0];
     const shown = pageOf('srch', y.searches, 10), st = (S.page.srch || 0) * 10;
     return h('div', {class: 'panel'},
@@ -1650,6 +1732,7 @@ const Share = (() => {
       rabbitHoles(y));
   }
 
+  const durText = hr => hr >= 0.95 ? (Math.round(hr * 10) / 10) + (Math.round(hr * 10) === 10 ? ' hr' : ' hrs') : Math.max(1, Math.round(hr * 60)) + ' min';
   // ---------- Rabbit holes ----------
   function rabbitHoles(y) {
     const R = y.rabbit, F = y.full;
@@ -1664,7 +1747,7 @@ const Share = (() => {
         x.more > 0 ? h('span', {class: 'muted'}, '+' + fmt(x.more) + ' channels') : null,
         icon('chev', 13), h('span', {class: 'rh-p'}, x.lastChannel));
       const when = x.date.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
-      const meta = h('div', {class: 'rh-meta'}, h('div', null, (x.topic ? x.topic + ' · ' : '') + when + ' · ' + x.start + '–' + x.end), h('div', null, fmt(x.videos) + ' videos · ' + fmt(x.channels) + ' channels'));
+      const meta = h('div', {class: 'rh-meta'}, h('div', null, (x.topic ? x.topic + ' · ' : '') + when + ' · ' + x.start + '–' + x.end), h('div', null, fmt(x.videos) + ' videos · ' + fmt(x.channels) + ' channels · ' + (x.hoursEst ? 'about ' : '') + durText(x.hours)));
       const head = h('button', {type: 'button', class: 'rh-head', 'aria-expanded': String(open), onclick: () => { if (S.rhOpen.has(k)) S.rhOpen.delete(k); else S.rhOpen.add(k); draw(); }},
         h('span', {class: 'rh-chev'}, icon('chev', 16)), chain, meta);
       const list = open ? h('div', {class: 'rh-list', role: 'list'}, x.steps.map(st => st.music
@@ -1674,7 +1757,7 @@ const Share = (() => {
             h('div', {class: 'tt'}, ytLink(st.vid, st.title), h('span', {class: 'muted'}, ' · ' + st.channel))))) : null;
       return h('div', {class: 'rh'}, head, list);
     });
-    return sec('Rabbit holes', 'Searches that turned into 5+ videos in a row with no break over 30 minutes, ranked by how many channels they wandered through. Each hole keeps the stretch that stayed on one topic: it ends where three off-topic videos come in a row. Click one to see the whole chain.',
+    return sec('Rabbit holes', 'Searches that turned into 5+ videos in a row with no break over 30 minutes, ranked by how many channels they wandered through. Each hole keeps the stretch that stayed on one topic: it ends where three off-topic videos come in a row. Click one to see the whole chain.' + (F ? ' Time is estimated watch time.' : ' Time runs from the first video to the last, so it’s rough.'),
       lede, h('div', {class: 'card'}, rows.length ? h('div', {class: 'rhs'}, rows) : h('p', {class: 'muted'}, 'No rabbit holes this year.'), R.holes.length > 10 ? pager('rh', R.holes.length, 10) : null));
   }
 
@@ -1765,9 +1848,7 @@ const Share = (() => {
     }));
     return [
       sec('Length taste', 'Plays by the video’s full length.' + (F.longest ? ` The longest thing you played was “${F.longest.title}” (${F.longest.hours.toFixed(1)} hours).` : ''),
-        controls(seg('Videos or music', 'lkind', [['Videos', 'Videos'], ['Music', 'Music']])), h('div', {class: 'card'}, stack(F.lengths[S.lkind], LEN_COLORS))),
-      sec('Language mix', `Share of each month’s plays by language, from YouTube’s audio label (or the title’s alphabet). ${pct(F.nonEnglish)} of your plays weren’t in English.`,
-        h('div', {class: 'card'}, cols, h('div', {class: 'legend'}, [...langs, 'Other'].map(n => h('span', null, h('i', {style: 'color:' + (n === 'Other' ? 'var(--muted)' : col(n))}), n)))))
+        controls(seg('Videos or music', 'lkind', [['Videos', 'Videos'], ['Music', 'Music']])), h('div', {class: 'card'}, stack(F.lengths[S.lkind], LEN_COLORS)))
     ];
   }
 
@@ -1808,6 +1889,8 @@ const Share = (() => {
     c.style.width = Math.floor(w) + 'px'; c.style.height = Math.floor(hgt) + 'px';
   }
   window.addEventListener('resize', sizeShare);
+  let rsT = null, lastW = 0;
+  window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { const w = $('#main') ? $('#main').clientWidth : 0; if (S.view === 'compare' && w !== lastW) { lastW = w; draw(); } }, 200); });
 
   // ---------- Compare years ----------
   function compare() {
@@ -1823,28 +1906,156 @@ const Share = (() => {
       h('tbody', null, rowsDef.map(([label, f, show]) => { const b = best(f, ys); return h('tr', null, h('td', null, label), ys.map((y, i) => h('td', {class: 'num' + (b[i] ? ' best' : '')}, show(f(y))))); }),
         h('tr', null, h('td', null, 'Top channel'), ys.map(y => h('td', {class: 'num clip'}, y.videos[0] ? y.videos[0].channel : '—'))),
         h('tr', null, h('td', null, 'Top artist'), ys.map(y => h('td', {class: 'num clip'}, y.artists[0] ? y.artists[0].channel : '—'))))));
-    // plays per month lines
-    const Wd = 760, Ht = 240, pl = 44, pb = 26, pt = 10;
-    const maxM = Math.max(1, ...ys.flatMap(y => y.monthly.map(m => m.plays)));
+    // plays per month: one line per year; point anywhere over a month for every year's number
     const YC = ['#338ced', '#f47230', '#00b894', '#9887ef', '#e84393', '#fdcb6e', '#00cec9'];
-    const x = m => pl + m * (Wd - pl - 10) / 11, yv = v => pt + (Ht - pt - pb) * (1 - v / maxM);
     const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', `0 0 ${Wd} ${Ht}`); svg.setAttribute('class', 'line'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Plays per month by year');
-    const add = (tag, at, text) => { const e = document.createElementNS(ns, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; svg.append(e); return e; };
-    for (let i = 0; i <= 4; i++) { const v = maxM * i / 4; add('line', {x1: pl, x2: Wd - 10, y1: yv(v), y2: yv(v), class: 'gridline'}); add('text', {x: pl - 6, y: yv(v) + 4, 'text-anchor': 'end', class: 'axis'}, fmt(Math.round(v))); }
-    Core.MONTHS.forEach((m, i) => add('text', {x: x(i), y: Ht - 6, 'text-anchor': 'middle', class: 'axis'}, m));
-    ys.forEach((y, k) => {
-      const pts = y.monthly.map(m => `${x(m.month).toFixed(1)},${yv(m.plays).toFixed(1)}`).join(' ');
-      add('polyline', {points: pts, fill: 'none', stroke: YC[k % YC.length], 'stroke-width': 2.5, 'stroke-linejoin': 'round'});
-      y.monthly.forEach(m => add('circle', {cx: x(m.month), cy: yv(m.plays), r: 3.5, fill: YC[k % YC.length]}).append(Object.assign(document.createElementNS(ns, 'title'), {textContent: `${Core.MONTHS_LONG[m.month]} ${y.year}: ${fmt(m.plays)} plays`})));
-    });
-    const legend = h('div', {class: 'legend'}, ys.map((y, k) => h('span', null, h('i', {style: 'color:' + YC[k % YC.length]}), y.year)));
+    const cw = Math.max(320, ($('#main').clientWidth || 900) - 2 * 17);
+    const mk = (parent, tag, at, text) => { const e = document.createElementNS(ns, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; parent.append(e); return e; };
+    const svgOf = (w, hgt, label) => { const sv = document.createElementNS(ns, 'svg'); sv.setAttribute('width', w); sv.setAttribute('height', hgt); sv.setAttribute('class', 'chart'); sv.setAttribute('role', 'img'); sv.setAttribute('aria-label', label); return sv; };
+    const short = v => v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0).replace(/\.0$/, '') + 'k' : String(v);
+    const niceStep = max => { const raw = max / 5, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
+    const lineBox = h('div', {class: 'rel'});
+    {
+      const Wd = cw, Ht = 260, m = {t: 12, r: 16, b: 28, l: 48};
+      const maxM = Math.max(1, ...ys.flatMap(y => y.monthly.map(mm => mm.plays)));
+      const step = niceStep(maxM), top = Math.ceil(maxM / step) * step;
+      const gap = (Wd - m.l - m.r) / 12, x = i => m.l + gap * (i + 0.5), yv = v => m.t + (Ht - m.t - m.b) * (1 - v / top);
+      const sv = svgOf(Wd, Ht, 'Plays per month, one line per year');
+      for (let v = 0; v <= top + 1e-9; v += step) { mk(sv, 'line', {x1: m.l, x2: Wd - m.r, y1: yv(v), y2: yv(v), class: 'gridline'}); mk(sv, 'text', {x: m.l - 8, y: yv(v) + 4, 'text-anchor': 'end', class: 'axis'}, short(v)); }
+      Core.MONTHS.forEach((mo, i) => mk(sv, 'text', {x: x(i), y: Ht - 8, 'text-anchor': 'middle', class: 'axis'}, Wd < 480 && i % 2 ? '' : mo));
+      ys.forEach((y, k) => {
+        const c = YC[k % YC.length];
+        mk(sv, 'polyline', {points: y.monthly.map(mm => `${x(mm.month).toFixed(1)},${yv(mm.plays).toFixed(1)}`).join(' '), fill: 'none', stroke: c, 'stroke-width': 2, 'stroke-linejoin': 'round'});
+        y.monthly.forEach(mm => mk(sv, 'circle', {cx: x(mm.month), cy: yv(mm.plays), r: 3, fill: c}));
+      });
+      const tip = tipper(lineBox);
+      Core.MONTHS_LONG.forEach((mo, i) => {
+        const r = mk(sv, 'rect', {x: m.l + gap * i, y: m.t, width: gap, height: Ht - m.t - m.b, fill: 'transparent'});
+        r.addEventListener('mouseenter', () => tip.show(r, mo, ys.map(y => { const mm = y.monthly.find(q => q.month === i); return y.year + ': ' + (mm ? fmt(mm.plays) : '—'); }).join(' · ')));
+        r.addEventListener('mouseleave', tip.hide);
+      });
+      lineBox.prepend(sv);
+    }
+    const legend = h('div', {class: 'legend sq'}, ys.map((y, k) => h('span', null, h('i', {style: 'background:' + YC[k % YC.length]}), y.year)));
+
+    // stacked share bars, one row per year
+    function stackedYears(rowsFor, keys, colorFor) {
+      const box = h('div', {class: 'rel'}), tip = tipper(box);
+      ys.forEach(y => {
+        const r = rowsFor(y), tot = Math.max(1, r.total);
+        const bar = h('div', {class: 'sbar'});
+        keys.forEach(k => {
+          const v = (k === 'Other' ? r.total - keys.filter(q => q !== 'Other').reduce((a, q) => a + (r.get(q) || 0), 0) : (r.get(k) || 0)) / tot;
+          if (v <= 0.0005) return;
+          const seg = h('div', {style: `width:${(v * 100).toFixed(2)}%;background:${colorFor(k)}`});
+          seg.addEventListener('mouseenter', () => tip.show(seg, k + ' ' + pct(v), String(y.year)));
+          seg.addEventListener('mouseleave', tip.hide);
+          bar.append(seg);
+        });
+        box.prepend(h('div', {class: 'srow'}, h('span', {class: 'muted small'}, y.year), bar));
+      });
+      [...box.querySelectorAll('.srow')].reverse().forEach(r => box.append(r));
+      box.append(h('div', {class: 'legend sq'}, keys.map(k => h('span', null, h('i', {style: 'background:' + colorFor(k)}), k))));
+      return box;
+    }
+    const intTot = new Map();
+    ys.forEach(y => y.interests.forEach(i => { if (i.interest !== 'Everything else') intTot.set(i.interest, (intTot.get(i.interest) || 0) + i.plays); }));
+    const intKeys = [...intTot.entries()].sort((a, b) => b[1] - a[1]).slice(0, 7).map(e => e[0]).concat('Other');
+    const intShift = stackedYears(y => { const m = new Map(y.interests.map(i => [i.interest, i.plays])); m.total = y.interests.reduce((a, i) => a + i.plays, 0); return m; },
+      intKeys, k => k === 'Other' ? 'var(--muted)' : colorOf(k));
+    let genreDrift = null;
+    if (S.P.enriched) {
+      const GC = ['#338ced', '#f47230', '#00b894', '#fdcb6e', '#e84393'];
+      const gTot = new Map();
+      ys.forEach(y => y.full.topics.filter(t => t.genre).forEach(t => gTot.set(t.topic, (gTot.get(t.topic) || 0) + t.plays / Math.max(1, y.full.topics.filter(q => q.genre).reduce((a, q) => a + q.plays, 0)))));
+      const gKeys = [...gTot.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(e => e[0]).concat('Other');
+      genreDrift = stackedYears(y => { const g = y.full.topics.filter(t => t.genre); const m = new Map(g.map(t => [t.topic, t.plays])); m.total = g.reduce((a, t) => a + t.plays, 0); return m; },
+        gKeys, k => k === 'Other' ? 'var(--muted)' : GC[gKeys.indexOf(k)]);
+    }
+
+    // channel journeys: rank each year for every channel that made a top 10
+    const listOf = (y, kind) => kind === 'Music' ? y.artists : y.videos;
+    const ranksFor = kind => {
+      const out = new Map();
+      ys.forEach((y, yi) => listOf(y, kind).forEach((c, i) => { if (!out.has(c.channel)) out.set(c.channel, ys.map(() => null)); out.get(c.channel)[yi] = {rank: i + 1, plays: c.plays}; }));
+      return [...out.entries()].filter(([, v]) => v.some(p => p && p.rank <= 10))
+        .sort((a, b) => b[1].reduce((t, p) => t + (p && p.rank <= 10 ? 11 - p.rank : 0), 0) - a[1].reduce((t, p) => t + (p && p.rank <= 10 ? 11 - p.rank : 0), 0));
+    };
+    const bumpBox = h('div', {class: 'rel'});
+    {
+      const shown = ranksFor(S.bkind || 'Videos');
+      const PAL = ['#338ced', '#f47230', '#00b894', '#fdcb6e', '#e84393', '#55efc4', '#9887ef', '#ff7675'];
+      const colored = new Map(shown.slice(0, 8).map(([n], i) => [n, PAL[i]]));
+      const legendW = cw < 560 ? 0 : 200, Wd = cw, Ht = 320, m = {t: 14, r: 16 + legendW, b: 26, l: 36};
+      const xs = i => ys.length === 1 ? (m.l + Wd - m.r) / 2 : m.l + 30 + i * (Wd - m.r - m.l - 60) / (ys.length - 1);
+      const yr = r => m.t + (Math.min(r, 11) - 1) * (Ht - m.t - m.b) / 10;
+      const sv = svgOf(Wd, Ht, 'Rank of top channels each year');
+      for (let r = 1; r <= 11; r++) mk(sv, 'text', {x: 4, y: yr(r) + 4, class: 'axis'}, r === 11 ? '11+' : r);
+      mk(sv, 'line', {x1: m.l, x2: Wd - m.r, y1: yr(10.5), y2: yr(10.5), class: 'gridline', 'stroke-dasharray': '3 3'});
+      ys.forEach((y, i) => mk(sv, 'text', {x: xs(i), y: Ht - 6, 'text-anchor': 'middle', class: 'axis'}, y.year));
+      const tip = tipper(bumpBox), groups = [];
+      const hl = n => groups.forEach(g => { g.style.opacity = n == null || g.dataset.n === n ? 1 : 0.15; });
+      shown.slice().reverse().forEach(([name, v]) => {
+        const c = colored.get(name) || 'var(--muted)', g = mk(sv, 'g', {}); g.dataset.n = name;
+        for (let i = 0; i + 1 < v.length; i++) if (v[i] && v[i + 1] && (v[i].rank <= 10 || v[i + 1].rank <= 10))
+          mk(g, 'line', {x1: xs(i), y1: yr(v[i].rank), x2: xs(i + 1), y2: yr(v[i + 1].rank), style: `stroke:${c};opacity:${v[i].rank > 10 || v[i + 1].rank > 10 ? 0.4 : 1}`, 'stroke-width': colored.has(name) ? 2.5 : 1.5, 'stroke-linecap': 'round'});
+        v.forEach((p, i) => {
+          if (!p || (p.rank > 10 && !((v[i - 1] && v[i - 1].rank <= 10) || (v[i + 1] && v[i + 1].rank <= 10)))) return;
+          const dot = mk(g, 'circle', {cx: xs(i), cy: yr(p.rank), r: colored.has(name) ? 5 : 3.5, style: `fill:${c};stroke:var(--panel);opacity:${p.rank > 10 ? 0.5 : 1}`, 'stroke-width': 2});
+          dot.addEventListener('mouseenter', () => { hl(name); tip.show(dot, name, ys[i].year + ': #' + p.rank + ' · ' + fmt(p.plays) + ' plays'); });
+          dot.addEventListener('mouseleave', () => { hl(null); tip.hide(); });
+        });
+        groups.push(g);
+      });
+      if (legendW) [...colored.entries()].forEach(([n, c], i) => {
+        const yy = m.t + i * 22;
+        mk(sv, 'rect', {x: Wd - legendW + 4, y: yy, width: 10, height: 10, rx: 2, style: 'fill:' + c});
+        const t = mk(sv, 'text', {x: Wd - legendW + 20, y: yy + 9, class: 'axis lg'}, n.length > 26 ? n.slice(0, 25) + '…' : n);
+        t.addEventListener('mouseenter', () => hl(n)); t.addEventListener('mouseleave', () => hl(null));
+      });
+      bumpBox.append(sv);
+      if (!legendW) bumpBox.append(h('div', {class: 'legend sq'}, [...colored.entries()].map(([n, c]) => h('span', null, h('i', {style: 'background:' + c}), n))));
+    }
+
+    // year a channel peaked: 12 most-played channels across all years
+    const peakBox = h('div', {class: 'rel'});
+    {
+      const kind = S.pkind || 'Videos', by = new Map();
+      ys.forEach((y, yi) => listOf(y, kind).forEach(c => { if (!by.has(c.channel)) by.set(c.channel, ys.map(() => 0)); by.get(c.channel)[yi] = c.plays; }));
+      const list = [...by.entries()].sort((a, b) => b[1].reduce((t, v) => t + v, 0) - a[1].reduce((t, v) => t + v, 0)).slice(0, 12);
+      const max = Math.max(1, ...list.flatMap(([, v]) => v)), tip = tipper(peakBox);
+      peakBox.append(h('div', {class: 'phead', 'aria-hidden': 'true'}, h('span'), h('div', {class: 'pyears', style: `grid-template-columns:repeat(${ys.length},1fr)`}, ys.map(y => h('span', null, y.year)))));
+      list.forEach(([n, v]) => {
+        const pk = v.indexOf(Math.max(...v));
+        const bars = h('div', {class: 'pbars', style: `grid-template-columns:repeat(${ys.length},1fr)`}, v.map((p, i) => {
+          const b = h('div', {style: `height:${Math.max(2, 36 * p / max)}px;background:${i === pk ? '#338ced' : 'var(--line)'}`});
+          b.addEventListener('mouseenter', () => tip.show(b, fmt(p) + ' plays', n + ' · ' + ys[i].year)); b.addEventListener('mouseleave', tip.hide);
+          return b;
+        }));
+        peakBox.append(h('div', {class: 'prow', role: 'listitem'}, h('div', null, h('div', {class: 'clip'}, n), h('div', {class: 'muted small'}, 'Peaked in ' + ys[pk].year)), bars));
+      });
+    }
     const top = h('div', {class: 'top4'}, ys.map(y => h('div', {class: 'card'}, h('h3', null, y.year),
       h('ol', {class: 'toplist'}, (S.ckind === 'Music' ? y.artists : y.videos).slice(0, 10).map((c, i) => h('li', null, h('span', {class: 'muted small n'}, i + 1), avatar(c.channel), h('span', {class: 'grow clip'}, c.channel), h('span', {class: 'muted small'}, fmt(c.plays))))))));
+    const topInt = y => (y.interests.find(i => i.interest !== 'Everything else') || {}).interest;
+    const recap = h('div', {class: 'recaps'}, ys.map((y, k) => {
+      const tc = y.videos[0], line = (lab, val) => h('div', {class: 'ln clip'}, h('span', {class: 'muted'}, lab + ' '), val || '—');
+      return h('div', {class: 'card recap', style: 'border-top-color:' + YC[k % YC.length]},
+        h('div', {class: 'hd'}, tc ? avatar(tc.channel) : null, h('div', {class: 'yr'}, y.year)),
+        h('div', {class: 'muted'}, (y.full ? hrs(y.full.hours) + ' hours · ' : '') + fmt(y.plays) + ' plays'),
+        line('Channel', tc && tc.channel), line('Artist', y.artists[0] && y.artists[0].channel), line('Into', topInt(y)), line('Searched', y.searches[0] && y.searches[0].query));
+    }));
     return h('div', {class: 'panel'},
       h('p', {class: 'lede'}, 'Your years side by side. The first and last years may be partial, depending on how far back your history goes and when you exported it.'),
+      sec('Each year in one line', 'Screenshot-ready recap cards', recap),
       sec('Year by year', 'The highest number in each row is highlighted.', h('div', {class: 'card'}, tbl)),
-      sec('Plays per month', 'One line per year. Point at a dot for its number.', h('div', {class: 'card'}, svg, legend)),
+      sec('Plays per month', 'One line per year. Point at the chart for each month’s numbers.', h('div', {class: 'card'}, lineBox, legend)),
+      sec('Interest shifts', 'Share of non-music plays each year. Point at a segment for its share.', h('div', {class: 'card'}, intShift)),
+      genreDrift ? sec('Music genre drift', 'Share of music plays by YouTube’s genre labels', h('div', {class: 'card'}, genreDrift)) : null,
+      sec('Channel journeys', 'Rank each year for every channel that made your top 10. Dots below the dashed line fell out. Point at a dot or name to follow one channel.',
+        controls(seg('Videos or music', 'bkind', [['Videos', 'Videos'], ['Music', 'Music']])), h('div', {class: 'card'}, bumpBox)),
+      sec('Year a channel peaked', `Your 12 most-played channels across all ${ys.length} years. The highlighted bar is the year each one was biggest for you.`,
+        controls(seg('Videos or music', 'pkind', [['Videos', 'Videos'], ['Music', 'Music']])), h('div', {class: 'card'}, peakBox)),
       sec('Top 10 each year', 'Ranked by plays', controls(seg('Videos or music', 'ckind', [['Videos', 'Videos'], ['Music', 'Music']])), top));
   }
 })();
